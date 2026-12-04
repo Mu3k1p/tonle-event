@@ -30,6 +30,18 @@
     "pasteLink": "Paste link",
     "codeHint": "Ask the organiser for the 6-character code."
   },
+  "create": {
+    "title": "Create a group",
+    "nameLabel": "Group name",
+    "namePlaceholder": "e.g. Kampot Tour 2026",
+    "submit": "Create group",
+    "working": "Creating...",
+    "noTelegram": "Open this in Telegram to create a group.",
+    "failed": "Could not create the group. Try again.",
+    "successTitle": "Group created",
+    "codeHint": "Share this code with your team. They tap Join a group and type it in.",
+    "openHome": "Open the group"
+  },
   "attendee": {
     "home": "Home",
     "schedule": "Schedule",
