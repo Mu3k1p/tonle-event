@@ -1,0 +1,58 @@
+{
+  "common": {
+    "appName": "Tonle Events",
+    "poweredBy": "Powered by Tonle Technologies",
+    "language": "Language",
+    "khmer": "ខ្មែរ",
+    "english": "English",
+    "continue": "Continue",
+    "back": "Back",
+    "cancel": "Cancel",
+    "save": "Save",
+    "retry": "Retry",
+    "agree": "I agree"
+  },
+  "sync": {
+    "savedOnPhone": "Saved on phone",
+    "uploading": "Uploading",
+    "allSynced": "All synced"
+  },
+  "entry": {
+    "language": "Choose your language",
+    "consent": "Please accept the terms",
+    "consentBody": "We save a little data to run the event: your name from Telegram, your check in times, and your feedback. We do not sell your data.",
+    "welcome": "Welcome",
+    "welcomeBody": "Join a group to take part in an event, or create one to run your own.",
+    "joinGroup": "Join a group",
+    "createGroup": "Create a group",
+    "joinByCode": "Enter a code",
+    "scanQr": "Scan QR",
+    "pasteLink": "Paste link",
+    "codeHint": "Ask the organiser for the 6-character code."
+  },
+  "attendee": {
+    "home": "Home",
+    "schedule": "Schedule",
+    "feedback": "Feedback",
+    "booths": "Booths"
+  },
+  "home": {
+    "title": "Today",
+    "greeting": "Welcome back",
+    "emptyHint": "No event yet. Join a group with a code to get started.",
+    "checkInCta": "Check in",
+    "stopPlaceholder": "Stop details will appear when you check in."
+  },
+  "schedule": {
+    "title": "Schedule",
+    "empty": "The schedule will appear here once the organiser publishes it."
+  },
+  "feedback": {
+    "title": "Feedback",
+    "empty": "Feedback opens after you check in at a stop."
+  },
+  "booths": {
+    "title": "Booths",
+    "empty": "Partner booths will show up here on event day."
+  }
+}
