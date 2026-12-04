@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Manrope, Siemreap, Cormorant_Garamond } from "next/font/google";
 import { cookies } from "next/headers";
 import { I18nProvider, type Lang } from "@/lib/i18n/provider";
@@ -50,6 +51,10 @@ export default async function RootLayout({
       className={`${manrope.variable} ${siemreap.variable} ${cormorant.variable}`}
     >
       <body>
+        <Script
+          src="https://telegram.org/js/telegram-web-app.js"
+          strategy="beforeInteractive"
+        />
         <I18nProvider initialLang={lang}>{children}</I18nProvider>
       </body>
     </html>
