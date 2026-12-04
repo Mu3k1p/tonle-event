@@ -32,7 +32,8 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 -- ---------------------------------------------------------------------------
--- users: tonle identities, keyed by Telegram id
+-- tables (all three before any policy, so cross-table policies can reference
+-- memberships in the workspaces policy below)
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.users (
@@ -46,18 +47,6 @@ create table if not exists public.users (
 
 create index if not exists users_telegram_id_idx on public.users (telegram_id);
 
-alter table public.users enable row level security;
-
-drop policy if exists users_self_select on public.users;
-create policy users_self_select on public.users
-  for select
-  to authenticated
-  using (id = auth.uid());
-
--- ---------------------------------------------------------------------------
--- workspaces: groups or tours, each with a unique join code
--- ---------------------------------------------------------------------------
-
 create table if not exists public.workspaces (
   id uuid primary key default gen_random_uuid(),
   name text not null check (length(name) between 1 and 80),
@@ -68,26 +57,6 @@ create table if not exists public.workspaces (
 );
 
 create index if not exists workspaces_owner_idx on public.workspaces (owner_user_id);
-
-alter table public.workspaces enable row level security;
-
-drop policy if exists workspaces_member_select on public.workspaces;
-create policy workspaces_member_select on public.workspaces
-  for select
-  to authenticated
-  using (
-    exists (
-      select 1
-      from public.memberships m
-      where m.workspace_id = workspaces.id
-        and m.user_id = auth.uid()
-        and m.status = 'active'
-    )
-  );
-
--- ---------------------------------------------------------------------------
--- memberships: user <-> workspace with a role
--- ---------------------------------------------------------------------------
 
 create table if not exists public.memberships (
   id uuid primary key default gen_random_uuid(),
@@ -102,10 +71,36 @@ create table if not exists public.memberships (
 create index if not exists memberships_user_idx on public.memberships (user_id);
 create index if not exists memberships_workspace_idx on public.memberships (workspace_id);
 
+-- ---------------------------------------------------------------------------
+-- row level security
+-- ---------------------------------------------------------------------------
+
+alter table public.users enable row level security;
+alter table public.workspaces enable row level security;
 alter table public.memberships enable row level security;
+
+drop policy if exists users_self_select on public.users;
+create policy users_self_select on public.users
+  for select
+  to authenticated
+  using (id = auth.uid());
 
 drop policy if exists memberships_self_select on public.memberships;
 create policy memberships_self_select on public.memberships
   for select
   to authenticated
   using (user_id = auth.uid());
+
+drop policy if exists workspaces_member_select on public.workspaces;
+create policy workspaces_member_select on public.workspaces
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1
+      from public.memberships m
+      where m.workspace_id = workspaces.id
+        and m.user_id = auth.uid()
+        and m.status = 'active'
+    )
+  );
