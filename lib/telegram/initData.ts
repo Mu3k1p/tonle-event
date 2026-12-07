@@ -35,12 +35,16 @@ export function verifyInitData(
   if (!userRaw) return null;
   try {
     const u = JSON.parse(userRaw);
+    // Telegram sends "" (not undefined) when a field is unset; normalize
+    // so the users table check constraints (length between 1 and 80) pass.
+    const blank = (v: unknown) =>
+      typeof v === "string" && v.length > 0 ? v : undefined;
     return {
       id: u.id,
       firstName: u.first_name,
-      lastName: u.last_name,
-      username: u.username,
-      languageCode: u.language_code
+      lastName: blank(u.last_name),
+      username: blank(u.username),
+      languageCode: blank(u.language_code)
     };
   } catch {
     return null;
