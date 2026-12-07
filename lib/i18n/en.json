@@ -71,7 +71,8 @@
     "raffle": "Raffle",
     "announcement": "Announcement",
     "sponsorHint": "You have a sponsor seat on this event.",
-    "viewReport": "View report"
+    "viewReport": "View report",
+    "yourGroups": "Your groups"
   },
   "join": {
     "working": "Joining...",

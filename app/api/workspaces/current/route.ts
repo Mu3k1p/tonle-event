@@ -5,7 +5,10 @@ import { resolveSession } from "@/lib/workspaces/session";
 
 export const runtime = "nodejs";
 
-const Body = z.object({ initData: z.string().default("") });
+const Body = z.object({
+  initData: z.string().default(""),
+  workspaceId: z.string().uuid().optional()
+});
 
 export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
@@ -14,7 +17,11 @@ export async function POST(req: Request) {
   }
 
   const supabase = supabaseService();
-  const session = await resolveSession(parsed.data.initData, supabase);
+  const session = await resolveSession(
+    parsed.data.initData,
+    supabase,
+    parsed.data.workspaceId
+  );
   if (!session.ok) {
     if (session.error === "no_workspace") {
       return NextResponse.json({ workspace: null });
