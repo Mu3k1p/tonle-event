@@ -53,18 +53,102 @@
     "greeting": "Welcome back",
     "emptyHint": "No event yet. Join a group with a code to get started.",
     "checkInCta": "Check in",
-    "stopPlaceholder": "Stop details will appear when you check in."
+    "checkingIn": "Checking in...",
+    "giveFeedback": "Give feedback",
+    "stopPlaceholder": "Stop details will appear when you check in.",
+    "currentStop": "Current stop",
+    "memberCount": "{{count}} members",
+    "noTelegram": "Open this inside your Telegram bot to see your group.",
+    "sessionError": "Could not verify your Telegram session. Reopen the Mini App.",
+    "noWorkspaceTitle": "You are not in a group yet",
+    "noStopAttendee": "No active stop yet. The organiser will start the next one.",
+    "noStopOrganizer": "No active stop yet. Add a stop, then set it as the current one.",
+    "manageStops": "Manage stops",
+    "staffTools": "Staff tools",
+    "viewRoster": "View roster",
+    "broadcast": "Broadcast",
+    "raffle": "Raffle",
+    "announcement": "Announcement",
+    "sponsorHint": "You have a sponsor seat on this event.",
+    "viewReport": "View report"
+  },
+  "join": {
+    "working": "Joining...",
+    "noTelegram": "Open this in Telegram to join a group.",
+    "codeNotFound": "No group matches that code. Check it with the organiser.",
+    "revoked": "This group no longer accepts you. Ask the organiser.",
+    "failed": "Could not join. Try again."
   },
   "schedule": {
     "title": "Schedule",
-    "empty": "The schedule will appear here once the organiser publishes it."
+    "empty": "The schedule will appear here once the organiser publishes it.",
+    "emptyOrganizer": "No stops yet. Add the first one to get started.",
+    "addStop": "Add a stop",
+    "stopName": "Stop name",
+    "stopDescription": "Description (optional)",
+    "saving": "Saving...",
+    "addFailed": "Could not save the stop. Try again.",
+    "now": "Now",
+    "stopLabel": "Stop",
+    "checkedIn": "Checked in",
+    "makeCurrent": "Set as current"
   },
   "feedback": {
     "title": "Feedback",
-    "empty": "Feedback opens after you check in at a stop."
+    "empty": "Feedback opens after you check in at a stop.",
+    "pickStop": "Pick a stop",
+    "rating": "How was it?",
+    "commentLabel": "Comment (optional)",
+    "commentPlaceholder": "Tell the organiser what you thought.",
+    "submit": "Send feedback",
+    "saving": "Sending...",
+    "needCheckIn": "Check in at a stop before giving feedback.",
+    "failed": "Could not send feedback. Try again.",
+    "thanks": "Thanks for the feedback",
+    "ticketAwarded": "You earned one raffle ticket for this stop.",
+    "another": "Give another"
   },
   "booths": {
     "title": "Booths",
     "empty": "Partner booths will show up here on event day."
+  },
+  "roster": {
+    "title": "Roster",
+    "atStop": "At stop",
+    "noStop": "No active stop",
+    "count": "{{count}} checked in",
+    "empty": "Nobody has checked in yet.",
+    "unknown": "Unknown",
+    "forbidden": "Only staff can view the roster."
+  },
+  "broadcast": {
+    "title": "Broadcast",
+    "messageLabel": "Message",
+    "placeholder": "Keep it short. Everyone in the group will see it.",
+    "send": "Send to everyone",
+    "sending": "Sending...",
+    "failed": "Could not send. Try again.",
+    "forbidden": "Only organisers can broadcast."
+  },
+  "raffle": {
+    "title": "Raffle",
+    "howItWorks": "Every piece of feedback earns one ticket. Draw a winner when the event ends.",
+    "drawCta": "Draw a winner",
+    "drawing": "Drawing...",
+    "failed": "Could not draw. Try again.",
+    "forbidden": "Only organisers can draw.",
+    "winnerLabel": "Winner",
+    "fromTickets": "From {{count}} tickets.",
+    "noTickets": "No tickets yet. Collect feedback first."
+  },
+  "sponsor": {
+    "title": "Sponsor report",
+    "overview": "Event overview",
+    "checkIns": "Check-ins",
+    "feedback": "Feedback given",
+    "empty": "No activity yet.",
+    "rowStat": "{{checkIns}} check-ins · {{feedback}} feedback",
+    "averageRating": "Average rating {{rating}} of 5",
+    "forbidden": "This report is for sponsors and organisers."
   }
 }

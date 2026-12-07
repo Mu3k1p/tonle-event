@@ -9,9 +9,11 @@ export type Dict = typeof km;
 
 const dicts: Record<Lang, Dict> = { km, en };
 
+type Vars = Record<string, string | number>;
+
 type Ctx = {
   lang: Lang;
-  t: (path: string) => string;
+  t: (path: string, vars?: Vars) => string;
   setLang: (next: Lang) => void;
 };
 
@@ -33,7 +35,7 @@ export function I18nProvider({
   }, []);
 
   const t = useCallback(
-    (path: string) => {
+    (path: string, vars?: Vars) => {
       const dict = dicts[lang] as unknown as Record<string, unknown>;
       const parts = path.split(".");
       let node: unknown = dict;
@@ -44,7 +46,11 @@ export function I18nProvider({
           return path;
         }
       }
-      return typeof node === "string" ? node : path;
+      if (typeof node !== "string") return path;
+      if (!vars) return node;
+      return node.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k: string) =>
+        k in vars ? String(vars[k]) : `{{${k}}}`
+      );
     },
     [lang]
   );

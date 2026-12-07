@@ -20,28 +20,56 @@ export default function CreatePage() {
   );
   const [created, setCreated] = useState<Created | null>(null);
   const [hasTelegram, setHasTelegram] = useState(true);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [debug, setDebug] = useState<string>("boot");
 
   useEffect(() => {
     readyTelegram();
-    setHasTelegram(getTelegramInitData() !== null);
+    const init = getTelegramInitData();
+    setHasTelegram(init !== null);
+    setDebug(
+      init
+        ? `telegram:yes (${init.length} chars)`
+        : typeof window !== "undefined" && window.Telegram?.WebApp
+          ? "telegram:sdk_loaded_but_no_initData"
+          : "telegram:no_sdk (open via Mini App, not browser)"
+    );
   }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    setDebug("submit:pressed");
     const initData = getTelegramInitData();
-    if (!initData) return;
+    if (!initData) {
+      setDebug("submit:no_initData");
+      setErrorDetail("No Telegram initData on this device.");
+      setState("error");
+      return;
+    }
     setState("submitting");
+    setErrorDetail(null);
+    setDebug("submit:posting");
     try {
       const res = await fetch("/api/workspaces/create", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ initData, name: name.trim(), kind: "simple" })
       });
-      if (!res.ok) throw new Error(String(res.status));
-      const { workspace } = (await res.json()) as { workspace: Created };
+      setDebug(`submit:status_${res.status}`);
+      const bodyText = await res.text();
+      if (!res.ok) {
+        setErrorDetail(`${res.status} ${bodyText.slice(0, 200)}`);
+        setState("error");
+        return;
+      }
+      const { workspace } = JSON.parse(bodyText) as { workspace: Created };
       setCreated(workspace);
       setState("done");
-    } catch {
+      setDebug("submit:done");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Network error";
+      setDebug(`submit:threw ${msg}`);
+      setErrorDetail(msg);
       setState("error");
     }
   }
@@ -60,6 +88,9 @@ export default function CreatePage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-screen-sm flex-1 flex-col gap-6 px-6 py-6">
+        <div className="rounded-pill bg-stone/40 px-3 py-1 text-center font-mono text-xs text-obsidian">
+          dbg: {debug} · state: {state}
+        </div>
         {state === "done" && created ? (
           <>
             <h1 className="text-2xl font-semibold text-forest">
@@ -104,7 +135,14 @@ export default function CreatePage() {
                 />
               </label>
               {state === "error" && (
-                <p className="text-sm text-bronze">{t("create.failed")}</p>
+                <div className="text-sm text-bronze">
+                  <p>{t("create.failed")}</p>
+                  {errorDetail && (
+                    <p className="mt-1 break-all font-mono text-xs opacity-80">
+                      {errorDetail}
+                    </p>
+                  )}
+                </div>
               )}
               <Button
                 type="submit"
