@@ -68,19 +68,19 @@ export async function POST(req: Request) {
     );
   }
 
-  // Award one raffle ticket per unique (user, stop) feedback. Best-effort.
-  try {
-    await supabase
-      .from("raffle_tickets")
-      .insert({
+  // Award one raffle ticket per unique (source, source_id, user_id).
+  // Upsert so replays and offline-queue drains don't award extras.
+  await supabase
+    .from("raffle_tickets")
+    .upsert(
+      {
         workspace_id: workspaceId,
         user_id: userId,
         source: "feedback",
         source_id: inserted.id
-      });
-  } catch {
-    // non-fatal: feedback already saved
-  }
+      },
+      { onConflict: "source,source_id,user_id", ignoreDuplicates: true }
+    );
 
   return NextResponse.json({ feedback: inserted });
 }

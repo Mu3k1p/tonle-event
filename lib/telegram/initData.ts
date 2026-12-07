@@ -1,7 +1,6 @@
-// Phase 1 stub. The only place that imports the Telegram SDK.
-// Server-side verification of initData belongs here when the dev bot exists.
+// The only place that imports Node crypto for Telegram verification.
 
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 export type TelegramUser = {
   id: number;
@@ -10,6 +9,18 @@ export type TelegramUser = {
   username?: string;
   languageCode?: string;
 };
+
+// Reject initData older than this. Telegram recommends ~24 hours.
+const MAX_AGE_SECONDS = 86400;
+
+function hexEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  try {
+    return timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
+  } catch {
+    return false;
+  }
+}
 
 export function verifyInitData(
   initData: string,
@@ -29,7 +40,11 @@ export function verifyInitData(
   const expected = createHmac("sha256", secretKey)
     .update(dataCheckString)
     .digest("hex");
-  if (expected !== hash) return null;
+  if (!hexEqual(expected, hash)) return null;
+
+  const authDate = Number(url.get("auth_date"));
+  if (!Number.isFinite(authDate) || authDate <= 0) return null;
+  if (Date.now() / 1000 - authDate > MAX_AGE_SECONDS) return null;
 
   const userRaw = url.get("user");
   if (!userRaw) return null;
