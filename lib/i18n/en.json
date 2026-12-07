@@ -66,6 +66,7 @@
     "manageStops": "Manage stops",
     "staffTools": "Staff tools",
     "viewRoster": "View roster",
+    "manageTeam": "Manage team",
     "broadcast": "Broadcast",
     "raffle": "Raffle",
     "announcement": "Announcement",
@@ -140,6 +141,31 @@
     "winnerLabel": "Winner",
     "fromTickets": "From {{count}} tickets.",
     "noTickets": "No tickets yet. Collect feedback first."
+  },
+  "manage": {
+    "title": "Team",
+    "subtitle": "Members",
+    "count": "{{count}} people",
+    "role": "Role",
+    "assignStop": "Assign to stop",
+    "noStop": "No stop",
+    "taken": "taken",
+    "revoke": "Revoke access",
+    "restore": "Restore access",
+    "you": "You",
+    "forbidden": "Only organisers and owners can manage the team.",
+    "roles": {
+      "owner": "Owner",
+      "organizer": "Organiser",
+      "stop_lead": "Stop lead",
+      "crew": "Crew",
+      "attendee": "Attendee",
+      "sponsor": "Sponsor"
+    },
+    "status": {
+      "pending": "Pending approval",
+      "revoked": "Access revoked"
+    }
   },
   "sponsor": {
     "title": "Sponsor report",

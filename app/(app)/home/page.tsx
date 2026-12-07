@@ -194,6 +194,9 @@ export default function HomePage() {
                 </Button>
                 {(ws.role === "organizer" || ws.role === "owner") && (
                   <>
+                    <Button onClick={() => router.push("/manage")}>
+                      {t("home.manageTeam")}
+                    </Button>
                     <Button onClick={() => router.push("/broadcast")}>
                       {t("home.broadcast")}
                     </Button>
