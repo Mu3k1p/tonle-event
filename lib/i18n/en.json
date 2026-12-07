@@ -167,6 +167,13 @@
       "revoked": "Access revoked"
     }
   },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "account": "Account",
+    "signOut": "Sign out",
+    "signOutHint": "You can sign back in any time with the same Telegram account."
+  },
   "sponsor": {
     "title": "Sponsor report",
     "overview": "Event overview",

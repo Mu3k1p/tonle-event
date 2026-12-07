@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import km from "./km.json";
 import en from "./en.json";
 
@@ -32,6 +32,27 @@ export function I18nProvider({
     setLangState(next);
     document.documentElement.lang = next;
     document.cookie = `tonle_lang=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+    try {
+      localStorage.setItem("tonle_lang", next);
+    } catch {}
+  }, []);
+
+  // Telegram WebView sometimes isolates cookies; mirror the cookie from
+  // localStorage on boot so the choice sticks across launches.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("tonle_lang");
+      if (saved === "km" || saved === "en") {
+        if (saved !== lang) setLangState(saved);
+        document.documentElement.lang = saved;
+        if (!document.cookie.includes("tonle_lang=")) {
+          document.cookie = `tonle_lang=${saved}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+        }
+      } else {
+        localStorage.setItem("tonle_lang", lang);
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const t = useCallback(
