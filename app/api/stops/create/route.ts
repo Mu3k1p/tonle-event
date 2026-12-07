@@ -1,0 +1,66 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { supabaseService } from "@/lib/supabase/server";
+import { resolveSession, roleAllowed } from "@/lib/workspaces/session";
+
+export const runtime = "nodejs";
+
+const Body = z.object({
+  initData: z.string().min(1),
+  name: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(500).optional(),
+  address: z.string().trim().max(200).optional(),
+  startsAt: z.string().datetime().optional(),
+  endsAt: z.string().datetime().optional()
+});
+
+export async function POST(req: Request) {
+  const parsed = Body.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+  }
+
+  const supabase = supabaseService();
+  const session = await resolveSession(parsed.data.initData, supabase);
+  if (!session.ok) {
+    return NextResponse.json({ error: session.error }, { status: session.status });
+  }
+  const { workspaceId, role } = session.context;
+
+  if (!roleAllowed(role, ["owner", "organizer"])) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  const { data: last } = await supabase
+    .from("stops")
+    .select("order_index")
+    .eq("workspace_id", workspaceId)
+    .order("order_index", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const order = (last?.order_index ?? -1) + 1;
+
+  const { data: stop, error } = await supabase
+    .from("stops")
+    .insert({
+      workspace_id: workspaceId,
+      name: parsed.data.name,
+      description: parsed.data.description ?? null,
+      address: parsed.data.address ?? null,
+      starts_at: parsed.data.startsAt ?? null,
+      ends_at: parsed.data.endsAt ?? null,
+      order_index: order
+    })
+    .select("id, name, description, address, starts_at, ends_at, order_index")
+    .single();
+
+  if (error || !stop) {
+    return NextResponse.json(
+      { error: "stop_create_failed", detail: error?.message },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({ stop });
+}
