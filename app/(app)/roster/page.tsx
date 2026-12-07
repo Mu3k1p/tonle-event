@@ -7,6 +7,7 @@ import { Shell } from "@/components/Shell";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { getTelegramInitData } from "@/lib/telegram/client";
+import { postJson } from "@/lib/api/client";
 
 type Entry = {
   check_in_id: string;
@@ -27,11 +28,7 @@ export default function RosterPage() {
     const initData = getTelegramInitData();
     if (!initData) return;
     setState("loading");
-    const res = await fetch("/api/stops/roster", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ initData })
-    });
+    const res = await postJson("/api/stops/roster", { initData });
     if (res.status === 403) {
       setState("forbidden");
       return;

@@ -5,7 +5,10 @@ import { resolveSession } from "@/lib/workspaces/session";
 
 export const runtime = "nodejs";
 
-const Body = z.object({ initData: z.string().min(1) });
+const Body = z.object({
+  initData: z.string().min(1),
+  workspaceId: z.string().uuid().optional()
+});
 
 export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
@@ -14,41 +17,51 @@ export async function POST(req: Request) {
   }
 
   const supabase = supabaseService();
-  const session = await resolveSession(parsed.data.initData, supabase);
+  const session = await resolveSession(
+    parsed.data.initData,
+    supabase,
+    parsed.data.workspaceId
+  );
   if (!session.ok) {
     return NextResponse.json({ error: session.error }, { status: session.status });
   }
   const { workspaceId, userId } = session.context;
 
-  const { data: stops, error: stopsErr } = await supabase
-    .from("stops")
-    .select("id, name, description, address, starts_at, ends_at, order_index, lead_user_id")
-    .eq("workspace_id", workspaceId)
-    .order("order_index", { ascending: true })
-    .order("starts_at", { ascending: true, nullsFirst: false });
+  const [stopsRes, wsRes] = await Promise.all([
+    supabase
+      .from("stops")
+      .select("id, name, description, address, starts_at, ends_at, order_index, lead_user_id")
+      .eq("workspace_id", workspaceId)
+      .order("order_index", { ascending: true })
+      .order("starts_at", { ascending: true, nullsFirst: false }),
+    supabase
+      .from("workspaces")
+      .select("current_stop_id")
+      .eq("id", workspaceId)
+      .maybeSingle()
+  ]);
 
-  if (stopsErr) {
+  if (stopsRes.error) {
     return NextResponse.json(
-      { error: "stops_lookup_failed", detail: stopsErr.message },
+      { error: "stops_lookup_failed", detail: stopsRes.error.message },
       { status: 500 }
     );
   }
+  const stops = stopsRes.data;
+  const ws = wsRes.data;
 
-  const { data: ws } = await supabase
-    .from("workspaces")
-    .select("current_stop_id")
-    .eq("id", workspaceId)
-    .maybeSingle();
-
-  // Mark stops the caller has already checked in to.
-  const { data: mine } = await supabase
-    .from("check_ins")
-    .select("stop_id")
-    .eq("user_id", userId)
-    .in(
-      "stop_id",
-      (stops ?? []).map((s) => s.id)
-    );
+  // Mark stops the caller has already checked in to. Skip the round-trip
+  // when there are no stops (empty .in() throws in some clients).
+  const stopIds = (stops ?? []).map((s) => s.id);
+  const mine = stopIds.length
+    ? (
+        await supabase
+          .from("check_ins")
+          .select("stop_id")
+          .eq("user_id", userId)
+          .in("stop_id", stopIds)
+      ).data
+    : [];
   const checkedIn = new Set((mine ?? []).map((r) => r.stop_id));
 
   return NextResponse.json({

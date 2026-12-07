@@ -5,6 +5,8 @@
 // the page regains connectivity. Each entry carries an idempotency key
 // so a replay creates no duplicate rows server-side.
 
+import { getActiveWorkspaceId } from "@/lib/workspaces/active";
+
 const STORAGE_KEY = "tonle.offline.queue.v1";
 
 export type PendingWrite = {
@@ -63,10 +65,16 @@ export async function enqueue(
   body: Record<string, unknown>
 ): Promise<{ ok: boolean; response?: Response; replayed: boolean }> {
   const idempotencyKey = newId();
+  const workspaceId = getActiveWorkspaceId();
+  // Stamp the workspace at enqueue time so a queued write always targets
+  // the group the user had open, even if they switch before it drains.
+  const payload = workspaceId
+    ? { ...body, idempotencyKey, workspaceId }
+    : { ...body, idempotencyKey };
   const entry: PendingWrite = {
     id: idempotencyKey,
     path,
-    body: { ...body, idempotencyKey },
+    body: payload,
     idempotencyKey,
     createdAt: Date.now(),
     retries: 0
@@ -92,29 +100,41 @@ export async function enqueue(
   }
 }
 
+let draining: Promise<void> | null = null;
+
 export async function drain(): Promise<void> {
-  const items = read();
-  if (items.length === 0) return;
-  const kept: PendingWrite[] = [];
-  for (const item of items) {
-    try {
-      const res = await fetch(item.path, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(item.body)
-      });
-      if (!res.ok && res.status >= 500) throw new Error(`transient ${res.status}`);
-      // 4xx: drop it (permanent). 2xx: drop it. Both remove the entry.
-    } catch {
-      kept.push({ ...item, retries: item.retries + 1 });
+  if (draining) return draining;
+  draining = (async () => {
+    const items = read();
+    if (items.length === 0) return;
+    const kept: PendingWrite[] = [];
+    for (const item of items) {
+      try {
+        const res = await fetch(item.path, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(item.body)
+        });
+        if (!res.ok && res.status >= 500) throw new Error(`transient ${res.status}`);
+        // 4xx: drop it (permanent). 2xx: drop it. Both remove the entry.
+      } catch {
+        kept.push({ ...item, retries: item.retries + 1 });
+      }
     }
+    write(kept);
+  })();
+  try {
+    await draining;
+  } finally {
+    draining = null;
   }
-  write(kept);
 }
 
+let onlineWired = false;
+
 export function wireOnlineDrain() {
-  if (typeof window === "undefined") return;
-  const handler = () => void drain();
-  window.addEventListener("online", handler);
+  if (typeof window === "undefined" || onlineWired) return;
+  onlineWired = true;
+  window.addEventListener("online", () => void drain());
   if (navigator.onLine) void drain();
 }

@@ -6,6 +6,7 @@ import { Shell } from "@/components/Shell";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { getTelegramInitData } from "@/lib/telegram/client";
+import { getActiveWorkspaceId } from "@/lib/workspaces/active";
 
 type Stop = {
   id: string;
@@ -34,16 +35,20 @@ export default function SchedulePage() {
   const load = useCallback(async () => {
     const initData = getTelegramInitData();
     if (!initData) return;
-    const [stopsRes, wsRes] = await Promise.all([
+    const body = JSON.stringify({
+      initData,
+      workspaceId: getActiveWorkspaceId() ?? undefined
+    });
+    const [stopsRes, meRes] = await Promise.all([
       fetch("/api/stops/list", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ initData })
+        body
       }),
-      fetch("/api/workspaces/current", {
+      fetch("/api/me", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ initData })
+        body
       })
     ]);
     if (stopsRes.ok) {
@@ -54,8 +59,8 @@ export default function SchedulePage() {
       setStops(s);
       setCurrentStopId(current_stop_id);
     }
-    if (wsRes.ok) {
-      const { workspace } = await wsRes.json();
+    if (meRes.ok) {
+      const { workspace } = await meRes.json();
       setRole(workspace?.role ?? null);
     }
   }, []);

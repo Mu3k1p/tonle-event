@@ -7,6 +7,7 @@ export const runtime = "nodejs";
 
 const Body = z.object({
   initData: z.string().min(1),
+  workspaceId: z.string().uuid().optional(),
   name: z.string().trim().min(1).max(80),
   description: z.string().trim().max(500).optional(),
   address: z.string().trim().max(200).optional(),
@@ -21,7 +22,11 @@ export async function POST(req: Request) {
   }
 
   const supabase = supabaseService();
-  const session = await resolveSession(parsed.data.initData, supabase);
+  const session = await resolveSession(
+    parsed.data.initData,
+    supabase,
+    parsed.data.workspaceId
+  );
   if (!session.ok) {
     return NextResponse.json({ error: session.error }, { status: session.status });
   }

@@ -10,6 +10,7 @@ const STATUSES = ["active", "pending", "revoked"] as const;
 
 const Body = z.object({
   initData: z.string().default(""),
+  workspaceId: z.string().uuid().optional(),
   membershipId: z.string().uuid(),
   role: z.enum(ROLES).optional(),
   status: z.enum(STATUSES).optional(),
@@ -25,7 +26,11 @@ export async function POST(req: Request) {
   }
 
   const supabase = supabaseService();
-  const session = await resolveSession(parsed.data.initData, supabase);
+  const session = await resolveSession(
+    parsed.data.initData,
+    supabase,
+    parsed.data.workspaceId
+  );
   if (!session.ok) {
     return NextResponse.json({ error: session.error }, { status: session.status });
   }
