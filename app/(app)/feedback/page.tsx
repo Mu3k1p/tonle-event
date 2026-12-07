@@ -8,6 +8,8 @@ import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { getTelegramInitData } from "@/lib/telegram/client";
 import { enqueue } from "@/lib/offline/queue";
+import { postJson } from "@/lib/api/client";
+import { getActiveWorkspaceId } from "@/lib/workspaces/active";
 
 type Stop = {
   id: string;
@@ -32,11 +34,7 @@ export default function FeedbackPage() {
   const load = useCallback(async () => {
     const initData = getTelegramInitData();
     if (!initData) return;
-    const res = await fetch("/api/stops/list", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ initData })
-    });
+    const res = await postJson("/api/stops/list", { initData });
     if (!res.ok) return;
     const data = (await res.json()) as { stops: Stop[] };
     setStops(data.stops);

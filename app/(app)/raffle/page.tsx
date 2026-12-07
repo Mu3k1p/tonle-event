@@ -7,6 +7,7 @@ import { Shell } from "@/components/Shell";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { getTelegramInitData } from "@/lib/telegram/client";
+import { postJson } from "@/lib/api/client";
 
 type Winner = { id: string; name: string; username: string | null } | null;
 
@@ -23,11 +24,7 @@ export default function RafflePage() {
     const initData = getTelegramInitData();
     if (!initData) return;
     setWorking(true);
-    const res = await fetch("/api/raffle/draw", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ initData })
-    });
+    const res = await postJson("/api/raffle/draw", { initData });
     setWorking(false);
     if (res.status === 403) {
       setError(t("raffle.forbidden"));
