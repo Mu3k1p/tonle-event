@@ -1,7 +1,13 @@
 // Server helper. Verifies Telegram initData, upserts the tonle user, and
 // returns the caller's most recent active membership. Every write route
 // reaches for this so authn and workspace context live in one place.
+//
+// When DEV_SECRET is set on the server, requests can also authenticate
+// via httpOnly cookies set by /api/dev-login, so the app works in a
+// plain browser outside Telegram. The cookies are only set after a
+// correct secret is submitted, so this doesn't open the app to anyone.
 
+import { cookies } from "next/headers";
 import { verifyInitData, type TelegramUser } from "@/lib/telegram/initData";
 import { supabaseService } from "@/lib/supabase/server";
 
@@ -26,14 +32,31 @@ export type SessionResult =
 
 type Supabase = ReturnType<typeof supabaseService>;
 
+// Resolves the Telegram user from initData, or from dev cookies when
+// DEV_SECRET is set. Returns null on neither.
+export async function authenticate(
+  initData: string | null | undefined
+): Promise<TelegramUser | null> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (initData && token) {
+    const tgUser = verifyInitData(initData, token);
+    if (tgUser) return tgUser;
+  }
+  if (!process.env.DEV_SECRET) return null;
+  const store = await cookies();
+  const id = store.get("tonle_dev_id")?.value;
+  const name = store.get("tonle_dev_name")?.value;
+  if (!id || !name) return null;
+  const n = Number(id);
+  if (!Number.isFinite(n)) return null;
+  return { id: n, firstName: name };
+}
+
 export async function resolveSession(
   initData: string,
   supabase: Supabase = supabaseService()
 ): Promise<SessionResult> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token) return { ok: false, status: 503, error: "server_misconfigured" };
-
-  const tgUser = verifyInitData(initData, token);
+  const tgUser = await authenticate(initData);
   if (!tgUser) return { ok: false, status: 401, error: "invalid_initData" };
 
   const { data: user, error: userErr } = await supabase

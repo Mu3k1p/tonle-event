@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyInitData } from "@/lib/telegram/initData";
 import { supabaseService } from "@/lib/supabase/server";
+import { authenticate } from "@/lib/workspaces/session";
 
 export const runtime = "nodejs";
 
 const Body = z.object({
-  initData: z.string().min(1),
+  initData: z.string().default(""),
   code: z
     .string()
     .trim()
@@ -15,17 +15,12 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token) {
-    return NextResponse.json({ error: "server_misconfigured" }, { status: 503 });
-  }
-
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_code" }, { status: 400 });
   }
 
-  const tgUser = verifyInitData(parsed.data.initData, token);
+  const tgUser = await authenticate(parsed.data.initData);
   if (!tgUser) {
     return NextResponse.json({ error: "invalid_initData" }, { status: 401 });
   }
