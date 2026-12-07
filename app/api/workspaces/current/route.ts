@@ -24,17 +24,41 @@ export async function POST(req: Request) {
   }
   const { workspaceId, role, userId } = session.context;
 
-  const { data: ws, error: wsErr } = await supabase
+  // current_stop_id is added by the Phase 3 migration; fall back when it
+  // isn't there yet so Home works on a Phase 1 database.
+  let ws: {
+    id: string;
+    name: string;
+    kind: string;
+    join_code: string;
+    current_stop_id: string | null;
+  } | null = null;
+
+  const full = await supabase
     .from("workspaces")
     .select("id, name, kind, join_code, current_stop_id")
     .eq("id", workspaceId)
     .maybeSingle();
 
-  if (wsErr || !ws) {
-    return NextResponse.json(
-      { error: "workspace_lookup_failed", detail: wsErr?.message },
-      { status: 500 }
-    );
+  if (full.error) {
+    const basic = await supabase
+      .from("workspaces")
+      .select("id, name, kind, join_code")
+      .eq("id", workspaceId)
+      .maybeSingle();
+    if (basic.error || !basic.data) {
+      return NextResponse.json(
+        { error: "workspace_lookup_failed", detail: basic.error?.message },
+        { status: 500 }
+      );
+    }
+    ws = { ...basic.data, current_stop_id: null };
+  } else if (full.data) {
+    ws = full.data;
+  }
+
+  if (!ws) {
+    return NextResponse.json({ error: "workspace_not_found" }, { status: 404 });
   }
 
   const { count } = await supabase
@@ -51,13 +75,15 @@ export async function POST(req: Request) {
     checked_in: boolean;
   } | null = null;
 
+  // Phase 3+ tables are optional: queries silently degrade if a migration
+  // has not run yet, so create and join still work on a Phase 1 database.
   if (ws.current_stop_id) {
-    const { data: stop } = await supabase
+    const { data: stop, error: stopErr } = await supabase
       .from("stops")
       .select("id, name, description, address")
       .eq("id", ws.current_stop_id)
       .maybeSingle();
-    if (stop) {
+    if (!stopErr && stop) {
       const { data: mine } = await supabase
         .from("check_ins")
         .select("id")
