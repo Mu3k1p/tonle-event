@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { ButtonLink } from "@/components/Button";
 import { Card } from "@/components/Card";
@@ -10,12 +11,19 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 
 export default function WelcomePage() {
   const { t } = useI18n();
+  const router = useRouter();
   const [outsideTelegram, setOutsideTelegram] = useState(false);
   useEffect(() => {
+    try {
+      if (localStorage.getItem("tonle_consent") === "1") {
+        router.replace("/home");
+        return;
+      }
+    } catch {}
     setOutsideTelegram(
       typeof window !== "undefined" && !window.Telegram?.WebApp?.initData
     );
-  }, []);
+  }, [router]);
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-screen-sm items-center justify-end px-4 py-3">

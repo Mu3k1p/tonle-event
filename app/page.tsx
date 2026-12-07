@@ -8,5 +8,5 @@ export default async function Root() {
 
   if (!lang) redirect("/entry/language");
   if (!consent) redirect("/entry/consent");
-  redirect("/entry/welcome");
+  redirect("/home");
 }

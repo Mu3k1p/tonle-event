@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
@@ -10,9 +10,19 @@ export default function DevLoginPage() {
   const router = useRouter();
   const [secret, setSecret] = useState("");
   const [name, setName] = useState("");
-  const [id, setId] = useState(String(Math.floor(Math.random() * 1_000_000) + 1));
+  const [id, setId] = useState("");
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Remember the dev user across login/logout so the same account comes back.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const savedId = window.localStorage.getItem("tonle_dev_id");
+    const savedName = window.localStorage.getItem("tonle_dev_name");
+    if (savedId) setId(savedId);
+    else setId(String(Math.floor(Math.random() * 1_000_000) + 1));
+    if (savedName) setName(savedName);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,6 +41,8 @@ export default function DevLoginPage() {
     if (res.ok) {
       if (typeof window !== "undefined") {
         window.localStorage.setItem("tonle_dev_authed", "1");
+        window.localStorage.setItem("tonle_dev_id", id);
+        window.localStorage.setItem("tonle_dev_name", name.trim());
       }
       router.push("/home");
       return;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { Button } from "@/components/Button";
@@ -10,9 +11,20 @@ export default function ConsentPage() {
   const { t } = useI18n();
   const router = useRouter();
 
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("tonle_consent") === "1") {
+        router.replace("/home");
+      }
+    } catch {}
+  }, [router]);
+
   function accept() {
     document.cookie = `tonle_consent=1; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
-    router.push("/entry/welcome");
+    try {
+      localStorage.setItem("tonle_consent", "1");
+    } catch {}
+    router.push("/home");
   }
 
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { Footer } from "@/components/Footer";
@@ -7,6 +8,16 @@ import { Footer } from "@/components/Footer";
 export default function LanguagePage() {
   const { t, setLang } = useI18n();
   const router = useRouter();
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("tonle_lang");
+      if (saved === "km" || saved === "en") {
+        const consent = localStorage.getItem("tonle_consent") === "1";
+        router.replace(consent ? "/home" : "/entry/consent");
+      }
+    } catch {}
+  }, [router]);
 
   function pick(next: "km" | "en") {
     setLang(next);
