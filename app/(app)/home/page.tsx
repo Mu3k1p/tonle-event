@@ -10,14 +10,27 @@ import { getTelegramInitData, readyTelegram } from "@/lib/telegram/client";
 import { enqueue, wireOnlineDrain } from "@/lib/offline/queue";
 import type { Workspace } from "@/lib/workspaces/client";
 import type { SyncState } from "@/components/SyncChip";
+import {
+  getActiveWorkspaceId,
+  setActiveWorkspaceId
+} from "@/lib/workspaces/active";
 
 type State = "idle" | "loading" | "no-telegram" | "no-workspace" | "error";
+
+type Membership = {
+  id: string;
+  name: string;
+  kind: string;
+  join_code: string;
+  role: string;
+};
 
 export default function HomePage() {
   const { t } = useI18n();
   const router = useRouter();
   const [ws, setWs] = useState<Workspace | null>(null);
-  const [state, setState] = useState<State>("idle");
+  const [memberships, setMemberships] = useState<Membership[]>([]);
+  const [state, setState] = useState<State>("loading");
   const [sync, setSync] = useState<SyncState>("synced");
   const [checkingIn, setCheckingIn] = useState(false);
 
@@ -28,15 +41,35 @@ export default function HomePage() {
       return;
     }
     setState("loading");
+    const activeId = getActiveWorkspaceId();
     try {
-      const res = await fetch("/api/workspaces/current", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ initData })
-      });
-      if (!res.ok) throw new Error(await res.text());
-      const { workspace } = (await res.json()) as { workspace: Workspace | null };
+      const [listRes, currRes] = await Promise.all([
+        fetch("/api/workspaces/list", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ initData })
+        }),
+        fetch("/api/workspaces/current", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            initData,
+            ...(activeId ? { workspaceId: activeId } : {})
+          })
+        })
+      ]);
+      if (!currRes.ok) throw new Error(await currRes.text());
+      const { workspace } = (await currRes.json()) as {
+        workspace: Workspace | null;
+      };
+      if (listRes.ok) {
+        const { workspaces } = (await listRes.json()) as {
+          workspaces: Membership[];
+        };
+        setMemberships(workspaces);
+      }
       setWs(workspace);
+      if (workspace) setActiveWorkspaceId(workspace.id);
       setState(workspace ? "idle" : "no-workspace");
     } catch {
       setState("error");
@@ -48,6 +81,11 @@ export default function HomePage() {
     wireOnlineDrain();
     void load();
   }, [load]);
+
+  function pickWorkspace(id: string) {
+    setActiveWorkspaceId(id);
+    void load();
+  }
 
   async function checkIn() {
     const initData = getTelegramInitData();
@@ -115,6 +153,42 @@ export default function HomePage() {
               <span className="font-mono tracking-widest">{ws.join_code}</span>
             </p>
           </Card>
+
+          {memberships.length > 1 && (
+            <Card>
+              <p className="text-xs uppercase tracking-wider text-obsidian/50">
+                {t("home.yourGroups")}
+              </p>
+              <ul className="mt-2 flex flex-col gap-2">
+                {memberships.map((m) => {
+                  const active = m.id === ws.id;
+                  return (
+                    <li key={m.id}>
+                      <button
+                        type="button"
+                        onClick={() => !active && pickWorkspace(m.id)}
+                        disabled={active}
+                        className={`tap w-full rounded-card border px-4 py-3 text-left ${
+                          active
+                            ? "border-forest bg-forest/5"
+                            : "border-stone bg-ivory hover:bg-stone/30"
+                        }`}
+                      >
+                        <p className="text-sm font-medium text-forest">
+                          {m.name}
+                        </p>
+                        <p className="mt-0.5 text-xs text-obsidian/60">
+                          {m.role}
+                          <span className="mx-2 text-obsidian/30">·</span>
+                          <span className="font-mono">{m.join_code}</span>
+                        </p>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          )}
 
           {ws.latest_announcement && (
             <Card className="border-forest/30 bg-forest/5">

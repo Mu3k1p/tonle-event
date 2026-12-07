@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { cookies } from "next/headers";
+import { timingSafeEqual } from "node:crypto";
 
 // Browser auth for devs. Only works when DEV_SECRET is set on the
-// server. Sets two httpOnly cookies that lib/workspaces/session.ts
-// trusts in lieu of Telegram initData.
+// server AND we are not in Vercel production. Sets two httpOnly cookies
+// that lib/workspaces/session.ts trusts in lieu of Telegram initData.
 
 export const runtime = "nodejs";
 
@@ -16,10 +17,20 @@ const Body = z.object({
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 
+function devDisabled(): boolean {
+  return process.env.VERCEL_ENV === "production" || !process.env.DEV_SECRET;
+}
+
+function constantTimeEquals(a: string, b: string): boolean {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ab.length !== bb.length) return false;
+  return timingSafeEqual(ab, bb);
+}
+
 export async function POST(req: Request) {
-  const devSecret = process.env.DEV_SECRET;
-  if (!devSecret) {
-    return NextResponse.json({ error: "dev_disabled" }, { status: 503 });
+  if (devDisabled()) {
+    return NextResponse.json({ error: "dev_disabled" }, { status: 404 });
   }
 
   const parsed = Body.safeParse(await req.json().catch(() => null));
@@ -27,7 +38,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   }
 
-  if (parsed.data.secret !== devSecret) {
+  if (!constantTimeEquals(parsed.data.secret, process.env.DEV_SECRET as string)) {
     return NextResponse.json({ error: "bad_secret" }, { status: 401 });
   }
 

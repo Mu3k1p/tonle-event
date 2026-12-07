@@ -54,7 +54,8 @@ export async function authenticate(
 
 export async function resolveSession(
   initData: string,
-  supabase: Supabase = supabaseService()
+  supabase: Supabase = supabaseService(),
+  requestedWorkspaceId?: string | null
 ): Promise<SessionResult> {
   const tgUser = await authenticate(initData);
   if (!tgUser) return { ok: false, status: 401, error: "invalid_initData" };
@@ -75,6 +76,29 @@ export async function resolveSession(
 
   if (userErr || !user) {
     return { ok: false, status: 500, error: "user_upsert_failed" };
+  }
+
+  // If the caller named a workspace, use that one when they're an active
+  // member of it. Otherwise fall back to their most recent membership.
+  if (requestedWorkspaceId) {
+    const { data: picked } = await supabase
+      .from("memberships")
+      .select("workspace_id, role")
+      .eq("user_id", user.id)
+      .eq("workspace_id", requestedWorkspaceId)
+      .eq("status", "active")
+      .maybeSingle();
+    if (picked) {
+      return {
+        ok: true,
+        context: {
+          tgUser,
+          userId: user.id,
+          workspaceId: picked.workspace_id,
+          role: picked.role as MembershipRole
+        }
+      };
+    }
   }
 
   const { data: membership } = await supabase
