@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useI18n } from "@/lib/i18n/provider";
 import { ButtonLink } from "@/components/Button";
 import { Card } from "@/components/Card";
@@ -8,6 +10,12 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 
 export default function WelcomePage() {
   const { t } = useI18n();
+  const [outsideTelegram, setOutsideTelegram] = useState(false);
+  useEffect(() => {
+    setOutsideTelegram(
+      typeof window !== "undefined" && !window.Telegram?.WebApp?.initData
+    );
+  }, []);
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-screen-sm items-center justify-end px-4 py-3">
@@ -29,6 +37,14 @@ export default function WelcomePage() {
             {t("entry.createGroup")}
           </ButtonLink>
         </div>
+        {outsideTelegram && (
+          <p className="pt-4 text-center text-xs text-obsidian/60">
+            Testing in a browser?{" "}
+            <Link href="/dev-login" className="underline text-forest">
+              Dev login
+            </Link>
+          </p>
+        )}
       </main>
       <Footer />
     </div>
