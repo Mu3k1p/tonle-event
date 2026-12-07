@@ -20,6 +20,7 @@ export default function CreatePage() {
   );
   const [created, setCreated] = useState<Created | null>(null);
   const [hasTelegram, setHasTelegram] = useState(true);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
 
   useEffect(() => {
     readyTelegram();
@@ -29,19 +30,30 @@ export default function CreatePage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const initData = getTelegramInitData();
-    if (!initData) return;
+    if (!initData) {
+      setErrorDetail("No Telegram initData on this device.");
+      setState("error");
+      return;
+    }
     setState("submitting");
+    setErrorDetail(null);
     try {
       const res = await fetch("/api/workspaces/create", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ initData, name: name.trim(), kind: "simple" })
       });
-      if (!res.ok) throw new Error(String(res.status));
-      const { workspace } = (await res.json()) as { workspace: Created };
+      const bodyText = await res.text();
+      if (!res.ok) {
+        setErrorDetail(`${res.status} ${bodyText.slice(0, 200)}`);
+        setState("error");
+        return;
+      }
+      const { workspace } = JSON.parse(bodyText) as { workspace: Created };
       setCreated(workspace);
       setState("done");
-    } catch {
+    } catch (err) {
+      setErrorDetail(err instanceof Error ? err.message : "Network error");
       setState("error");
     }
   }
@@ -104,7 +116,14 @@ export default function CreatePage() {
                 />
               </label>
               {state === "error" && (
-                <p className="text-sm text-bronze">{t("create.failed")}</p>
+                <div className="text-sm text-bronze">
+                  <p>{t("create.failed")}</p>
+                  {errorDetail && (
+                    <p className="mt-1 break-all font-mono text-xs opacity-80">
+                      {errorDetail}
+                    </p>
+                  )}
+                </div>
               )}
               <Button
                 type="submit"
