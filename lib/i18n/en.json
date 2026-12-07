@@ -53,7 +53,17 @@
     "greeting": "Welcome back",
     "emptyHint": "No event yet. Join a group with a code to get started.",
     "checkInCta": "Check in",
-    "stopPlaceholder": "Stop details will appear when you check in."
+    "stopPlaceholder": "Stop details will appear when you check in.",
+    "memberCount": "{{count}} members",
+    "noTelegram": "Open this inside your Telegram bot to see your group.",
+    "sessionError": "Could not verify your Telegram session. Reopen the Mini App."
+  },
+  "join": {
+    "working": "Joining...",
+    "noTelegram": "Open this in Telegram to join a group.",
+    "codeNotFound": "No group matches that code. Check it with the organiser.",
+    "revoked": "This group no longer accepts you. Ask the organiser.",
+    "failed": "Could not join. Try again."
   },
   "schedule": {
     "title": "Schedule",
