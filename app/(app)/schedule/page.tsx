@@ -5,6 +5,17 @@ import { useI18n } from "@/lib/i18n/provider";
 import { Shell } from "@/components/Shell";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
+import {
+  Badge,
+  ConfirmSheet,
+  EmptyState,
+  FormField,
+  Input,
+  Select,
+  SkeletonCard,
+  Textarea,
+  useToast
+} from "@/components/ui";
 import { getTelegramInitData } from "@/lib/telegram/client";
 import { postJson } from "@/lib/api/client";
 
@@ -81,17 +92,23 @@ function toIso(local: string): string | null {
 
 export default function SchedulePage() {
   const { t } = useI18n();
+  const toast = useToast();
+  const [loading, setLoading] = useState(true);
   const [stops, setStops] = useState<Stop[]>([]);
   const [currentStopId, setCurrentStopId] = useState<string | null>(null);
   const [role, setRole] = useState<Role | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [working, setWorking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Stop | null>(null);
+  const [removing, setRemoving] = useState(false);
 
   const load = useCallback(async () => {
     const initData = getTelegramInitData();
-    if (!initData) return;
+    if (!initData) {
+      setLoading(false);
+      return;
+    }
     const [stopsRes, meRes] = await Promise.all([
       postJson("/api/stops/list", { initData }),
       postJson("/api/me", { initData })
@@ -108,6 +125,7 @@ export default function SchedulePage() {
       const { workspace } = await meRes.json();
       setRole(workspace?.role ?? null);
     }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -132,17 +150,15 @@ export default function SchedulePage() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!draft) return;
-    setError(null);
     const initData = getTelegramInitData();
     if (!initData) return;
     setWorking(true);
     const capacityNum = draft.capacity.trim() === "" ? null : Number(draft.capacity);
     if (capacityNum !== null && !Number.isFinite(capacityNum)) {
       setWorking(false);
-      setError(t("schedule.addFailed"));
+      toast.show("danger", t("schedule.addFailed"));
       return;
     }
-    // Update sends null to clear a cleared field; create omits empty.
     const isUpdate = Boolean(draft.id);
     const str = (v: string) => (v.trim() === "" ? (isUpdate ? null : undefined) : v.trim());
     const body: Record<string, unknown> = {
@@ -165,26 +181,41 @@ export default function SchedulePage() {
       : await postJson("/api/stops/create", body);
     setWorking(false);
     if (!res.ok) {
-      setError(t("schedule.addFailed"));
+      toast.show("danger", t("schedule.addFailed"));
       return;
     }
+    toast.show("success", isUpdate ? t("common.saved") : t("schedule.added"));
     setDraft(null);
     void load();
   }
 
-  async function remove(stopId: string) {
-    if (!confirm(t("schedule.confirmDelete"))) return;
+  async function confirmRemove() {
+    if (!deleteTarget) return;
     const initData = getTelegramInitData();
     if (!initData) return;
-    const res = await postJson("/api/stops/delete", { initData, stopId });
-    if (res.ok) void load();
+    setRemoving(true);
+    const res = await postJson("/api/stops/delete", {
+      initData,
+      stopId: deleteTarget.id
+    });
+    setRemoving(false);
+    if (res.ok) {
+      toast.show("success", t("schedule.deleted"));
+      setDeleteTarget(null);
+      void load();
+    } else {
+      toast.show("danger", t("common.tryAgain"));
+    }
   }
 
   async function setCurrent(stopId: string | null) {
     const initData = getTelegramInitData();
     if (!initData) return;
     const res = await postJson("/api/stops/set-current", { initData, stopId });
-    if (res.ok) void load();
+    if (res.ok) {
+      toast.show("success", t("schedule.nowSet"));
+      void load();
+    }
   }
 
   const leadName = (leadUserId: string | null) => {
@@ -195,19 +226,25 @@ export default function SchedulePage() {
 
   return (
     <Shell title={t("schedule.title")} sync="synced">
-      {stops.length === 0 && !draft && (
-        <Card>
-          <p className="text-sm text-obsidian">
-            {canManage ? t("schedule.emptyOrganizer") : t("schedule.empty")}
-          </p>
-          {canManage && (
-            <div className="mt-3">
+      {loading && (
+        <>
+          <SkeletonCard />
+          <SkeletonCard />
+        </>
+      )}
+
+      {!loading && stops.length === 0 && !draft && (
+        <EmptyState
+          title={canManage ? t("schedule.emptyOrganizer") : t("schedule.empty")}
+          body={canManage ? t("schedule.emptyBody") : undefined}
+          action={
+            canManage ? (
               <Button onClick={() => openDraft(EMPTY_DRAFT)}>
                 {t("schedule.addStop")}
               </Button>
-            </div>
-          )}
-        </Card>
+            ) : null
+          }
+        />
       )}
 
       {stops.map((stop) => {
@@ -216,13 +253,16 @@ export default function SchedulePage() {
         return (
           <Card
             key={stop.id}
-            className={isCurrent ? "border-forest bg-forest/5" : undefined}
+            className={isCurrent ? "border-forest bg-forest/5 shadow-e2" : "shadow-e1"}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-xs uppercase tracking-wider text-obsidian/50">
-                  {isCurrent ? t("schedule.now") : t("schedule.stopLabel")}
-                </p>
+                <div className="flex items-center gap-2">
+                  <p className="text-xs uppercase tracking-wider text-obsidian/50">
+                    {isCurrent ? t("schedule.now") : t("schedule.stopLabel")}
+                  </p>
+                  {isCurrent && <Badge tone="forest">{t("schedule.now")}</Badge>}
+                </div>
                 <h3 className="mt-1 text-lg font-semibold text-forest">
                   {stop.name}
                 </h3>
@@ -306,9 +346,7 @@ export default function SchedulePage() {
                 )}
               </div>
               {stop.checked_in && (
-                <span className="rounded-pill bg-forest/15 px-2 py-1 text-xs text-forest">
-                  {t("schedule.checkedIn")}
-                </span>
+                <Badge tone="success">{t("schedule.checkedIn")}</Badge>
               )}
             </div>
             {canManage && (
@@ -342,8 +380,8 @@ export default function SchedulePage() {
                 </Button>
                 <button
                   type="button"
-                  onClick={() => remove(stop.id)}
-                  className="tap text-sm text-bronze underline"
+                  onClick={() => setDeleteTarget(stop)}
+                  className="tap text-sm text-danger underline"
                 >
                   {t("common.delete")}
                 </button>
@@ -362,164 +400,187 @@ export default function SchedulePage() {
       )}
 
       {draft && (
-        <Card>
+        <Card className="shadow-e2">
           <form onSubmit={save} className="flex flex-col gap-3">
-            <label className="text-sm text-obsidian">
-              {t("schedule.stopName")}
-              <input
-                value={draft.name}
-                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                maxLength={80}
-                required
-                className="tap mt-1 w-full rounded-card border border-stone bg-ivory px-3"
-              />
-            </label>
-            <label className="text-sm text-obsidian">
-              {t("schedule.stopDescription")}
-              <textarea
-                value={draft.description}
-                onChange={(e) =>
-                  setDraft({ ...draft, description: e.target.value })
-                }
-                maxLength={500}
-                rows={3}
-                className="mt-1 w-full rounded-card border border-stone bg-ivory px-3 py-2"
-              />
-            </label>
-            <label className="text-sm text-obsidian">
-              {t("schedule.stopAddress")}
-              <input
-                value={draft.address}
-                onChange={(e) => setDraft({ ...draft, address: e.target.value })}
-                maxLength={200}
-                className="tap mt-1 w-full rounded-card border border-stone bg-ivory px-3"
-              />
-            </label>
+            <FormField label={t("schedule.stopName")}>
+              {({ id, invalid }) => (
+                <Input
+                  id={id}
+                  invalid={invalid}
+                  value={draft.name}
+                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                  maxLength={80}
+                  required
+                />
+              )}
+            </FormField>
+            <FormField label={t("schedule.stopDescription")} optional>
+              {({ id, invalid }) => (
+                <Textarea
+                  id={id}
+                  invalid={invalid}
+                  value={draft.description}
+                  onChange={(e) =>
+                    setDraft({ ...draft, description: e.target.value })
+                  }
+                  maxLength={500}
+                />
+              )}
+            </FormField>
+            <FormField label={t("schedule.stopAddress")} optional>
+              {({ id, invalid }) => (
+                <Input
+                  id={id}
+                  invalid={invalid}
+                  value={draft.address}
+                  onChange={(e) => setDraft({ ...draft, address: e.target.value })}
+                  maxLength={200}
+                />
+              )}
+            </FormField>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <label className="flex-1 text-sm text-obsidian">
-                {t("schedule.startsAt")}
-                <input
-                  type="datetime-local"
-                  value={draft.startsAt}
-                  onChange={(e) =>
-                    setDraft({ ...draft, startsAt: e.target.value })
-                  }
-                  className="tap mt-1 w-full rounded-card border border-stone bg-ivory px-3"
-                />
-              </label>
-              <label className="flex-1 text-sm text-obsidian">
-                {t("schedule.endsAt")}
-                <input
-                  type="datetime-local"
-                  value={draft.endsAt}
-                  onChange={(e) =>
-                    setDraft({ ...draft, endsAt: e.target.value })
-                  }
-                  className="tap mt-1 w-full rounded-card border border-stone bg-ivory px-3"
-                />
-              </label>
+              <div className="flex-1">
+                <FormField label={t("schedule.startsAt")} optional>
+                  {({ id }) => (
+                    <Input
+                      id={id}
+                      type="datetime-local"
+                      value={draft.startsAt}
+                      onChange={(e) =>
+                        setDraft({ ...draft, startsAt: e.target.value })
+                      }
+                    />
+                  )}
+                </FormField>
+              </div>
+              <div className="flex-1">
+                <FormField label={t("schedule.endsAt")} optional>
+                  {({ id }) => (
+                    <Input
+                      id={id}
+                      type="datetime-local"
+                      value={draft.endsAt}
+                      onChange={(e) =>
+                        setDraft({ ...draft, endsAt: e.target.value })
+                      }
+                    />
+                  )}
+                </FormField>
+              </div>
             </div>
-            <label className="text-sm text-obsidian">
-              {t("schedule.lead")}
-              <select
-                value={draft.leadUserId}
-                onChange={(e) =>
-                  setDraft({ ...draft, leadUserId: e.target.value })
-                }
-                className="tap mt-1 w-full rounded-card border border-stone bg-ivory px-3"
-              >
-                <option value="">{t("schedule.noLead")}</option>
-                {members
-                  .filter((m) => m.user_id)
-                  .map((m) => (
-                    <option key={m.user_id ?? ""} value={m.user_id ?? ""}>
-                      {m.name} ({m.role})
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <FormField label={t("schedule.lead")} optional>
+              {({ id }) => (
+                <Select
+                  id={id}
+                  value={draft.leadUserId}
+                  onChange={(e) =>
+                    setDraft({ ...draft, leadUserId: e.target.value })
+                  }
+                >
+                  <option value="">{t("schedule.noLead")}</option>
+                  {members
+                    .filter((m) => m.user_id)
+                    .map((m) => (
+                      <option key={m.user_id ?? ""} value={m.user_id ?? ""}>
+                        {m.name} ({m.role})
+                      </option>
+                    ))}
+                </Select>
+              )}
+            </FormField>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <label className="flex-1 text-sm text-obsidian">
-                {t("schedule.capacity")}
-                <input
-                  type="number"
-                  min={0}
-                  max={100000}
-                  value={draft.capacity}
-                  onChange={(e) =>
-                    setDraft({ ...draft, capacity: e.target.value })
-                  }
-                  className="tap mt-1 w-full rounded-card border border-stone bg-ivory px-3"
-                />
-              </label>
-              <label className="flex-1 text-sm text-obsidian">
-                {t("schedule.contactPhone")}
-                <input
-                  type="tel"
-                  value={draft.contactPhone}
-                  onChange={(e) =>
-                    setDraft({ ...draft, contactPhone: e.target.value })
-                  }
-                  maxLength={40}
-                  className="tap mt-1 w-full rounded-card border border-stone bg-ivory px-3"
-                />
-              </label>
+              <div className="flex-1">
+                <FormField label={t("schedule.capacity")} optional>
+                  {({ id }) => (
+                    <Input
+                      id={id}
+                      type="number"
+                      min={0}
+                      max={100000}
+                      value={draft.capacity}
+                      onChange={(e) =>
+                        setDraft({ ...draft, capacity: e.target.value })
+                      }
+                    />
+                  )}
+                </FormField>
+              </div>
+              <div className="flex-1">
+                <FormField label={t("schedule.contactPhone")} optional>
+                  {({ id }) => (
+                    <Input
+                      id={id}
+                      type="tel"
+                      value={draft.contactPhone}
+                      onChange={(e) =>
+                        setDraft({ ...draft, contactPhone: e.target.value })
+                      }
+                      maxLength={40}
+                    />
+                  )}
+                </FormField>
+              </div>
             </div>
-            <label className="text-sm text-obsidian">
-              {t("schedule.photoUrl")}
-              <input
-                type="url"
-                value={draft.photoUrl}
-                onChange={(e) => setDraft({ ...draft, photoUrl: e.target.value })}
-                maxLength={500}
-                placeholder="https://"
-                className="tap mt-1 w-full rounded-card border border-stone bg-ivory px-3"
-              />
-            </label>
-            <label className="text-sm text-obsidian">
-              {t("schedule.activities")}
-              <textarea
-                value={draft.activities}
-                onChange={(e) =>
-                  setDraft({ ...draft, activities: e.target.value })
-                }
-                maxLength={2000}
-                rows={3}
-                placeholder={t("schedule.activitiesHint")}
-                className="mt-1 w-full rounded-card border border-stone bg-ivory px-3 py-2"
-              />
-            </label>
-            <label className="text-sm text-obsidian">
-              {t("schedule.resources")}
-              <textarea
-                value={draft.resources}
-                onChange={(e) =>
-                  setDraft({ ...draft, resources: e.target.value })
-                }
-                maxLength={2000}
-                rows={3}
-                placeholder={t("schedule.resourcesHint")}
-                className="mt-1 w-full rounded-card border border-stone bg-ivory px-3 py-2"
-              />
-            </label>
-            <label className="text-sm text-obsidian">
-              {t("schedule.crewNotes")}
-              <textarea
-                value={draft.crewNotes}
-                onChange={(e) =>
-                  setDraft({ ...draft, crewNotes: e.target.value })
-                }
-                maxLength={1000}
-                rows={3}
-                placeholder={t("schedule.crewNotesHint")}
-                className="mt-1 w-full rounded-card border border-stone bg-ivory px-3 py-2"
-              />
-            </label>
-            {error && (
-              <p className="text-sm text-bronze" role="alert">
-                {error}
-              </p>
-            )}
+            <FormField label={t("schedule.photoUrl")} optional>
+              {({ id }) => (
+                <Input
+                  id={id}
+                  type="url"
+                  value={draft.photoUrl}
+                  onChange={(e) => setDraft({ ...draft, photoUrl: e.target.value })}
+                  maxLength={500}
+                  placeholder="https://"
+                />
+              )}
+            </FormField>
+            <FormField
+              label={t("schedule.activities")}
+              hint={t("schedule.activitiesHint")}
+              optional
+            >
+              {({ id }) => (
+                <Textarea
+                  id={id}
+                  value={draft.activities}
+                  onChange={(e) =>
+                    setDraft({ ...draft, activities: e.target.value })
+                  }
+                  maxLength={2000}
+                />
+              )}
+            </FormField>
+            <FormField
+              label={t("schedule.resources")}
+              hint={t("schedule.resourcesHint")}
+              optional
+            >
+              {({ id }) => (
+                <Textarea
+                  id={id}
+                  value={draft.resources}
+                  onChange={(e) =>
+                    setDraft({ ...draft, resources: e.target.value })
+                  }
+                  maxLength={2000}
+                />
+              )}
+            </FormField>
+            <FormField
+              label={t("schedule.crewNotes")}
+              hint={t("schedule.crewNotesHint")}
+              optional
+            >
+              {({ id }) => (
+                <Textarea
+                  id={id}
+                  value={draft.crewNotes}
+                  onChange={(e) =>
+                    setDraft({ ...draft, crewNotes: e.target.value })
+                  }
+                  maxLength={1000}
+                />
+              )}
+            </FormField>
             <div className="flex gap-2">
               <Button type="submit" disabled={working || !draft.name.trim()}>
                 {working ? t("schedule.saving") : t("common.save")}
@@ -531,6 +592,18 @@ export default function SchedulePage() {
           </form>
         </Card>
       )}
+
+      <ConfirmSheet
+        open={deleteTarget !== null}
+        title={t("schedule.confirmDeleteTitle")}
+        body={deleteTarget ? t("schedule.confirmDeleteBody", { name: deleteTarget.name }) : ""}
+        confirmLabel={t("common.delete")}
+        cancelLabel={t("common.cancel")}
+        danger
+        busy={removing}
+        onConfirm={confirmRemove}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </Shell>
   );
 }

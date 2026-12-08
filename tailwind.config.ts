@@ -15,7 +15,15 @@ const config: Config = {
         british: tokens.color.british,
         forest: tokens.color.forest,
         stone: tokens.color.stone,
-        bronze: tokens.color.bronze
+        bronze: tokens.color.bronze,
+        danger: tokens.color.danger,
+        "danger-soft": tokens.color.dangerSoft,
+        success: tokens.color.success,
+        "success-soft": tokens.color.successSoft,
+        warning: tokens.color.warning,
+        "warning-soft": tokens.color.warningSoft,
+        info: tokens.color.info,
+        "info-soft": tokens.color.infoSoft
       },
       fontFamily: {
         latin: ["var(--font-manrope)", "system-ui", "sans-serif"],
@@ -23,14 +31,25 @@ const config: Config = {
         accent: ["var(--font-cormorant)", "serif"]
       },
       borderRadius: {
-        card: "1rem",
-        pill: "9999px"
+        sm: tokens.radius.sm,
+        md: tokens.radius.md,
+        card: tokens.radius.card,
+        pill: tokens.radius.pill
+      },
+      boxShadow: {
+        e1: tokens.shadow.e1,
+        e2: tokens.shadow.e2,
+        e3: tokens.shadow.e3
       },
       minHeight: {
         tap: "48px"
       },
       minWidth: {
         tap: "48px"
+      },
+      transitionDuration: {
+        fast: "150ms",
+        base: "250ms"
       }
     }
   },
