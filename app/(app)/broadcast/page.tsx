@@ -102,6 +102,26 @@ export default function BroadcastPage() {
             {a.author_name ? `${a.author_name} · ` : ""}
             {new Date(a.sent_at).toLocaleString()}
           </p>
+          {!forbidden && (
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!confirm(t("broadcast.confirmDelete"))) return;
+                  const initData = getTelegramInitData();
+                  if (!initData) return;
+                  const res = await postJson("/api/announcements/delete", {
+                    initData,
+                    announcementId: a.id
+                  });
+                  if (res.ok) void load();
+                }}
+                className="tap text-sm text-bronze underline"
+              >
+                {t("common.delete")}
+              </button>
+            </div>
+          )}
         </Card>
       ))}
 

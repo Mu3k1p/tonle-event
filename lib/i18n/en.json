@@ -12,7 +12,9 @@
     "retry": "Retry",
     "agree": "I agree",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "edit": "Edit",
+    "delete": "Delete"
   },
   "sync": {
     "savedOnPhone": "Saved on phone",
@@ -97,7 +99,11 @@
     "now": "Now",
     "stopLabel": "Stop",
     "checkedIn": "Checked in",
-    "makeCurrent": "Set as current"
+    "makeCurrent": "Set as current",
+    "stopAddress": "Address (optional)",
+    "startsAt": "Starts at (optional)",
+    "endsAt": "Ends at (optional)",
+    "confirmDelete": "Delete this stop? Check-ins at it are removed too."
   },
   "feedback": {
     "title": "Feedback",
@@ -134,7 +140,8 @@
     "send": "Send to everyone",
     "sending": "Sending...",
     "failed": "Could not send. Try again.",
-    "forbidden": "Only organisers can broadcast."
+    "forbidden": "Only organisers can broadcast.",
+    "confirmDelete": "Delete this announcement?"
   },
   "raffle": {
     "title": "Raffle",
