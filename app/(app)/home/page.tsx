@@ -6,6 +6,13 @@ import { useI18n } from "@/lib/i18n/provider";
 import { Shell } from "@/components/Shell";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
+import {
+  Badge,
+  ConfirmSheet,
+  EmptyState,
+  SkeletonCard,
+  useToast
+} from "@/components/ui";
 import { getTelegramInitData, readyTelegram } from "@/lib/telegram/client";
 import { enqueue, wireOnlineDrain } from "@/lib/offline/queue";
 import type { Workspace } from "@/lib/workspaces/client";
@@ -15,6 +22,7 @@ import {
   setActiveWorkspaceId
 } from "@/lib/workspaces/active";
 import { postJson } from "@/lib/api/client";
+import { useVisibleInterval } from "@/lib/hooks/useInterval";
 
 type State = "idle" | "loading" | "no-telegram" | "no-workspace" | "error";
 
@@ -28,9 +36,12 @@ type Membership = {
 
 type InviteCode = { role: string; code: string };
 
+const POLL_MS = 30_000;
+
 export default function HomePage() {
   const { t } = useI18n();
   const router = useRouter();
+  const toast = useToast();
   const [ws, setWs] = useState<Workspace | null>(null);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [codes, setCodes] = useState<InviteCode[]>([]);
@@ -38,29 +49,23 @@ export default function HomePage() {
   const [sync, setSync] = useState<SyncState>("synced");
   const [checkingIn, setCheckingIn] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [rotateTarget, setRotateTarget] = useState<string | null>(null);
+  const [rotating, setRotating] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     const initData = getTelegramInitData();
     if (!initData) {
       setState("no-telegram");
       return;
     }
-    setState("loading");
+    if (!quiet) setState("loading");
     const activeId = getActiveWorkspaceId();
     try {
       const [listRes, currRes] = await Promise.all([
-        fetch("/api/workspaces/list", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ initData })
-        }),
-        fetch("/api/workspaces/current", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            initData,
-            ...(activeId ? { workspaceId: activeId } : {})
-          })
+        postJson("/api/workspaces/list", { initData }),
+        postJson("/api/workspaces/current", {
+          initData,
+          ...(activeId ? { workspaceId: activeId } : {})
         })
       ]);
       if (!currRes.ok) throw new Error(await currRes.text());
@@ -77,7 +82,6 @@ export default function HomePage() {
       if (workspace) setActiveWorkspaceId(workspace.id);
       setState(workspace ? "idle" : "no-workspace");
 
-      // Owners and organizers see the invite codes on their Home.
       if (workspace && (workspace.role === "owner" || workspace.role === "organizer")) {
         const cRes = await postJson("/api/workspaces/codes", { initData });
         if (cRes.ok) {
@@ -88,9 +92,12 @@ export default function HomePage() {
         setCodes([]);
       }
     } catch {
-      setState("error");
+      if (!quiet) setState("error");
     }
   }, []);
+
+  // Light background refresh for the "now" stop and new announcements.
+  useVisibleInterval(() => void load(true), POLL_MS);
 
   async function copyCode(code: string) {
     try {
@@ -120,31 +127,63 @@ export default function HomePage() {
     setCheckingIn(false);
     if (result.ok) {
       setSync("synced");
-      await load();
+      toast.show("success", t("home.checkedInToast"));
+      await load(true);
     } else if (!result.response) {
       setSync("saved");
+      toast.show("info", t("home.savedOffline"));
     } else {
       setSync("synced");
+      toast.show("danger", t("common.tryAgain"));
     }
+  }
+
+  async function rotate(role: string) {
+    const initData = getTelegramInitData();
+    if (!initData) return;
+    setRotating(true);
+    const res = await postJson("/api/workspaces/rotate-code", { initData, role });
+    setRotating(false);
+    setRotateTarget(null);
+    if (res.ok) {
+      const { code } = (await res.json()) as { code: string };
+      setCodes((prev) =>
+        prev.map((c) => (c.role === role ? { ...c, code } : c))
+      );
+      toast.show("success", t("home.codeRotated"));
+    } else if (res.status === 403) {
+      toast.show("danger", t("home.onlyOwnerRotate"));
+    } else {
+      toast.show("danger", t("common.tryAgain"));
+    }
+  }
+
+  if (state === "loading") {
+    return (
+      <Shell title={t("home.title")} sync={sync}>
+        <SkeletonCard />
+        <SkeletonCard />
+      </Shell>
+    );
   }
 
   if (state === "no-workspace") {
     return (
       <Shell title={t("home.title")} sync={sync}>
-        <Card>
-          <h2 className="text-lg font-semibold text-forest">
-            {t("home.noWorkspaceTitle")}
-          </h2>
-          <p className="mt-2 text-sm text-obsidian">{t("home.emptyHint")}</p>
-          <div className="mt-4 flex gap-2">
-            <Button onClick={() => router.push("/entry/join")}>
-              {t("entry.joinGroup")}
-            </Button>
-            <Button onClick={() => router.push("/entry/create")}>
-              {t("entry.createGroup")}
-            </Button>
-          </div>
-        </Card>
+        <EmptyState
+          title={t("home.noWorkspaceTitle")}
+          body={t("home.emptyHint")}
+          action={
+            <div className="flex gap-2">
+              <Button onClick={() => router.push("/entry/join")}>
+                {t("entry.joinGroup")}
+              </Button>
+              <Button variant="secondary" onClick={() => router.push("/entry/create")}>
+                {t("entry.createGroup")}
+              </Button>
+            </div>
+          }
+        />
       </Shell>
     );
   }
@@ -152,30 +191,31 @@ export default function HomePage() {
   return (
     <Shell title={ws?.name ?? t("home.title")} sync={sync}>
       {state === "no-telegram" && (
-        <Card>
-          <p className="text-sm text-obsidian">{t("home.noTelegram")}</p>
-        </Card>
+        <EmptyState title={t("home.noTelegram")} />
       )}
 
       {state === "error" && (
-        <Card>
-          <p className="text-sm text-obsidian">{t("home.sessionError")}</p>
-          <div className="mt-3">
-            <Button onClick={() => void load()}>{t("common.retry")}</Button>
-          </div>
-        </Card>
+        <EmptyState
+          title={t("home.sessionError")}
+          action={<Button onClick={() => void load()}>{t("common.retry")}</Button>}
+        />
       )}
 
       {ws && (
         <>
           <Card>
-            <p className="text-sm text-obsidian/70">{t("home.greeting")}</p>
-            <h2 className="mt-1 text-xl font-semibold text-forest">{ws.name}</h2>
-            <p className="mt-1 text-sm text-obsidian/70">
-              {t("home.memberCount", { count: ws.member_count })}
-              <span className="mx-2 text-obsidian/30">·</span>
-              <span className="font-mono tracking-widest">{ws.join_code}</span>
-            </p>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-sm text-obsidian/70">{t("home.greeting")}</p>
+                <h2 className="mt-1 text-xl font-semibold text-forest">
+                  {ws.name}
+                </h2>
+                <p className="mt-1 text-sm text-obsidian/70">
+                  {t("home.memberCount", { count: ws.member_count })}
+                </p>
+              </div>
+              <Badge tone="forest">{t(`manage.roles.${ws.role}`)}</Badge>
+            </div>
           </Card>
 
           {codes.length > 0 && (ws.role === "owner" || ws.role === "organizer") && (
@@ -200,13 +240,24 @@ export default function HomePage() {
                         {c.code}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => copyCode(c.code)}
-                      className="tap rounded-pill border border-forest px-3 py-1 text-xs text-forest"
-                    >
-                      {copied === c.code ? t("common.copied") : t("common.copy")}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => copyCode(c.code)}
+                        className="tap rounded-pill border border-forest px-3 py-1 text-xs text-forest"
+                      >
+                        {copied === c.code ? t("common.copied") : t("common.copy")}
+                      </button>
+                      {ws.role === "owner" && (
+                        <button
+                          type="button"
+                          onClick={() => setRotateTarget(c.role)}
+                          className="tap rounded-pill border border-bronze px-3 py-1 text-xs text-bronze"
+                        >
+                          {t("home.rotate")}
+                        </button>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -236,9 +287,8 @@ export default function HomePage() {
                         <p className="text-sm font-medium text-forest">
                           {m.name}
                         </p>
-                        <p className="mt-0.5 text-xs text-obsidian/60">
-                          {m.role}
-                          <span className="mx-2 text-obsidian/30">·</span>
+                        <p className="mt-0.5 flex items-center gap-2 text-xs text-obsidian/60">
+                          <Badge tone="neutral">{t(`manage.roles.${m.role}`)}</Badge>
                           <span className="font-mono">{m.join_code}</span>
                         </p>
                       </button>
@@ -250,11 +300,11 @@ export default function HomePage() {
           )}
 
           {ws.latest_announcement && (
-            <Card className="border-forest/30 bg-forest/5">
+            <Card className="border-forest/30 bg-forest/5 shadow-e2">
               <p className="text-xs uppercase tracking-wider text-forest">
                 {t("home.announcement")}
               </p>
-              <p className="mt-1 text-sm text-obsidian">
+              <p className="mt-1 whitespace-pre-line text-sm text-obsidian">
                 {ws.latest_announcement.body}
               </p>
             </Card>
@@ -263,9 +313,12 @@ export default function HomePage() {
           <Card>
             {ws.current_stop ? (
               <>
-                <p className="text-xs uppercase tracking-wider text-obsidian/50">
-                  {t("home.currentStop")}
-                </p>
+                <div className="flex items-center gap-2">
+                  <p className="text-xs uppercase tracking-wider text-obsidian/50">
+                    {t("home.currentStop")}
+                  </p>
+                  <Badge tone="forest">{t("schedule.now")}</Badge>
+                </div>
                 <h3 className="mt-1 text-lg font-semibold text-forest">
                   {ws.current_stop.name}
                 </h3>
@@ -354,6 +407,17 @@ export default function HomePage() {
           )}
         </>
       )}
+
+      <ConfirmSheet
+        open={rotateTarget !== null}
+        title={t("home.rotateConfirmTitle")}
+        body={t("home.rotateConfirmBody")}
+        confirmLabel={t("home.rotate")}
+        cancelLabel={t("common.cancel")}
+        busy={rotating}
+        onConfirm={() => rotateTarget && void rotate(rotateTarget)}
+        onCancel={() => setRotateTarget(null)}
+      />
     </Shell>
   );
 }

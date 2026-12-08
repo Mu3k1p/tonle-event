@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabaseService } from "@/lib/supabase/server";
 import { generateJoinCode } from "@/lib/workspaces/code";
 import { authenticate } from "@/lib/workspaces/session";
+import { checkRateLimit, LIMITS } from "@/lib/security/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -23,6 +24,17 @@ export async function POST(req: Request) {
   const tgUser = await authenticate(parsed.data.initData);
   if (!tgUser) {
     return NextResponse.json({ error: "invalid_initData" }, { status: 401 });
+  }
+
+  const rl = checkRateLimit(String(tgUser.id), LIMITS.createWorkspace);
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: "too_many_requests" },
+      {
+        status: 429,
+        headers: { "Retry-After": String(Math.ceil(rl.retryAfterMs / 1000)) }
+      }
+    );
   }
 
   const supabase = supabaseService();
