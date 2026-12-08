@@ -7,6 +7,7 @@ import { Shell } from "@/components/Shell";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { getTelegramInitData } from "@/lib/telegram/client";
+import { postJson } from "@/lib/api/client";
 
 type Role =
   | "owner"
@@ -53,11 +54,7 @@ export default function ManagePage() {
       setState("forbidden");
       return;
     }
-    const res = await fetch("/api/members/list", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ initData })
-    });
+    const res = await postJson("/api/members/list", { initData });
     if (res.status === 403) {
       setState("forbidden");
       return;
@@ -80,14 +77,10 @@ export default function ManagePage() {
     const initData = getTelegramInitData();
     if (!initData) return;
     setSavingId(m.membership_id);
-    await fetch("/api/members/update", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        initData,
-        membershipId: m.membership_id,
-        ...body
-      })
+    await postJson("/api/members/update", {
+      initData,
+      membershipId: m.membership_id,
+      ...body
     });
     setSavingId(null);
     void load();
@@ -103,7 +96,6 @@ export default function ManagePage() {
     );
   }
 
-  const stopsById = new Map(stops.map((s) => [s.id, s]));
   const currentLeadStopId = (userId: string | null) =>
     userId ? stops.find((s) => s.lead_user_id === userId)?.id ?? "" : "";
 

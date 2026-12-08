@@ -7,6 +7,7 @@ import { Shell } from "@/components/Shell";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { getTelegramInitData } from "@/lib/telegram/client";
+import { postJson } from "@/lib/api/client";
 
 type StopSummary = {
   stop_id: string;
@@ -28,11 +29,7 @@ export default function SponsorPage() {
   const load = useCallback(async () => {
     const initData = getTelegramInitData();
     if (!initData) return;
-    const res = await fetch("/api/feedback/summary", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ initData })
-    });
+    const res = await postJson("/api/feedback/summary", { initData });
     if (res.status === 403) {
       setState("forbidden");
       return;
