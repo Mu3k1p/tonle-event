@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseService } from "@/lib/supabase/server";
 import { resolveSession, roleAllowed } from "@/lib/workspaces/session";
+import { recordAudit } from "@/lib/security/audit";
 
 export const runtime = "nodejs";
 
@@ -96,6 +97,19 @@ export async function POST(req: Request) {
         .eq("lead_user_id", target.user_id);
     }
   }
+
+  await recordAudit(supabase, {
+    workspaceId,
+    actorUserId: userId,
+    action: "member.update",
+    targetType: "membership",
+    targetId: target.id,
+    metadata: {
+      role: parsed.data.role ?? null,
+      status: parsed.data.status ?? null,
+      stopId: parsed.data.stopId === undefined ? null : parsed.data.stopId
+    }
+  });
 
   return NextResponse.json({ ok: true });
 }

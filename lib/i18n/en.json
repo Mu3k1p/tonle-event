@@ -80,7 +80,14 @@
     "viewReport": "View report",
     "yourGroups": "Your groups",
     "inviteCodes": "Invite codes",
-    "inviteHint": "Share each code with the right people. Whoever joins with a code gets that role."
+    "inviteHint": "Share each code with the right people. Whoever joins with a code gets that role.",
+    "rotate": "Rotate",
+    "rotateConfirmTitle": "Rotate this code?",
+    "rotateConfirmBody": "The old code stops working. People you already invited need the new one.",
+    "codeRotated": "New code generated",
+    "onlyOwnerRotate": "Only the owner can rotate codes.",
+    "checkedInToast": "Checked in. See you at the stop.",
+    "savedOffline": "Saved on your phone. It will send when online."
   },
   "join": {
     "working": "Joining...",
@@ -160,7 +167,13 @@
     "sending": "Sending...",
     "failed": "Could not send. Try again.",
     "forbidden": "Only organisers can broadcast.",
-    "confirmDelete": "Delete this announcement?"
+    "confirmDelete": "Delete this announcement?",
+    "confirmDeleteTitle": "Delete this announcement?",
+    "confirmDeleteBody": "Everyone in the group will lose it.",
+    "sent": "Announcement sent",
+    "deleted": "Announcement deleted",
+    "emptyTitle": "No announcements yet",
+    "emptyBody": "When you send one, it appears here and on every member's Home."
   },
   "raffle": {
     "title": "Raffle",
@@ -203,7 +216,10 @@
     "language": "Language",
     "account": "Account",
     "signOut": "Sign out",
-    "signOutHint": "You can sign back in any time with the same Telegram account."
+    "signOutHint": "You can sign back in any time with the same Telegram account.",
+    "workspaceName": "Group name",
+    "workspaceNameLabel": "Name of this group",
+    "onlyOwner": "Only the owner can do this."
   },
   "sponsor": {
     "title": "Sponsor report",
