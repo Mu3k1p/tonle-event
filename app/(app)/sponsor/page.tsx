@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/provider";
 import { Shell } from "@/components/Shell";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
+import { Badge, EmptyState, SkeletonCard } from "@/components/ui";
 import { getTelegramInitData } from "@/lib/telegram/client";
 import { postJson } from "@/lib/api/client";
 
@@ -47,12 +48,19 @@ export default function SponsorPage() {
     void load();
   }, [load]);
 
+  if (state === "loading") {
+    return (
+      <Shell title={t("sponsor.title")} sync="synced">
+        <SkeletonCard />
+        <SkeletonCard />
+      </Shell>
+    );
+  }
+
   if (state === "forbidden") {
     return (
       <Shell title={t("sponsor.title")} sync="synced">
-        <Card>
-          <p className="text-sm text-obsidian">{t("sponsor.forbidden")}</p>
-        </Card>
+        <EmptyState title={t("sponsor.forbidden")} />
       </Shell>
     );
   }
@@ -83,38 +91,39 @@ export default function SponsorPage() {
           </div>
         </div>
       </Card>
+
       {state === "empty" && (
-        <Card>
-          <p className="text-sm text-obsidian">{t("sponsor.empty")}</p>
-        </Card>
+        <EmptyState title={t("sponsor.empty")} body={t("sponsor.emptyBody")} />
       )}
+
       {rows.map((r) => (
         <Card key={r.stop_id}>
-          <h3 className="text-base font-semibold text-forest">{r.name}</h3>
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-base font-semibold text-forest">{r.name}</h3>
+            {r.average_rating !== null && (
+              <Badge tone="forest">
+                {r.average_rating.toFixed(1)} ★
+              </Badge>
+            )}
+          </div>
           <p className="mt-1 text-sm text-obsidian/70">
             {t("sponsor.rowStat", {
               checkIns: r.check_ins,
               feedback: r.feedback_count
             })}
           </p>
-          {r.average_rating !== null && (
-            <p className="mt-1 text-sm text-obsidian">
-              {t("sponsor.averageRating", { rating: r.average_rating })}
-            </p>
-          )}
           {r.comments.length > 0 && (
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-3 space-y-2 border-l-2 border-stone pl-3">
               {r.comments.slice(0, 5).map((c, idx) => (
                 <li key={idx} className="text-sm text-obsidian">
-                  <span className="text-obsidian/40">{"“"}</span>
                   {c.text}
-                  <span className="text-obsidian/40">{"”"}</span>
                 </li>
               ))}
             </ul>
           )}
         </Card>
       ))}
+
       <Card>
         <Button onClick={() => router.push("/home")}>{t("common.back")}</Button>
       </Card>

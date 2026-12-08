@@ -144,11 +144,29 @@
     "failed": "Could not send feedback. Try again.",
     "thanks": "Thanks for the feedback",
     "ticketAwarded": "You earned one raffle ticket for this stop.",
-    "another": "Give another"
+    "another": "Give another",
+    "history": "Your feedback",
+    "deleted": "Feedback removed",
+    "confirmDeleteTitle": "Delete this feedback?",
+    "confirmDeleteBody": "Your raffle ticket for it goes with it."
   },
   "booths": {
     "title": "Booths",
-    "empty": "Partner booths will show up here on event day."
+    "empty": "Partner booths will show up here on event day.",
+    "emptyOrganizer": "No booths yet",
+    "emptyBody": "Add partner or sponsor booths so attendees know where to visit.",
+    "add": "Add a booth",
+    "name": "Booth name",
+    "sponsor": "Sponsor name",
+    "description": "Description",
+    "location": "Where in the venue",
+    "logoUrl": "Logo link",
+    "websiteUrl": "Website link",
+    "openWebsite": "Visit website",
+    "added": "Booth added",
+    "deleted": "Booth deleted",
+    "confirmDeleteTitle": "Delete this booth?",
+    "confirmDeleteBody": "{{name}} will be removed."
   },
   "roster": {
     "title": "Roster",
@@ -156,8 +174,16 @@
     "noStop": "No active stop",
     "count": "{{count}} checked in",
     "empty": "Nobody has checked in yet.",
+    "emptyBody": "When people tap Check in on their phone, they show up here.",
     "unknown": "Unknown",
-    "forbidden": "Only staff can view the roster."
+    "forbidden": "Only staff can view the roster.",
+    "present": "Already here",
+    "checkInSomeone": "Check in someone",
+    "checkInSomeoneHint": "For people without a phone. Search a name, then tap Check in.",
+    "searchPlaceholder": "Search by name",
+    "searchNoResults": "No one matches that name.",
+    "allCheckedIn": "Everyone is checked in.",
+    "checkedInName": "{{name}} checked in"
   },
   "broadcast": {
     "title": "Broadcast",
@@ -184,7 +210,9 @@
     "forbidden": "Only organisers can draw.",
     "winnerLabel": "Winner",
     "fromTickets": "From {{count}} tickets.",
-    "noTickets": "No tickets yet. Collect feedback first."
+    "noTickets": "No tickets yet.",
+    "noTicketsBody": "Every piece of feedback is one ticket. Ask people to rate the stops.",
+    "drawn": "Winner drawn"
   },
   "manage": {
     "title": "Team",
@@ -209,7 +237,16 @@
     "status": {
       "pending": "Pending approval",
       "revoked": "Access revoked"
-    }
+    },
+    "pendingCount": "{{count}} waiting",
+    "emptyTitle": "No one has joined yet",
+    "emptyBody": "Share your invite code. People join and show up here.",
+    "approve": "Approve",
+    "approved": "Approved",
+    "revoked": "Access revoked",
+    "restored": "Access restored",
+    "confirmRevokeTitle": "Revoke access?",
+    "confirmRevokeBody": "{{name}} will not be able to open this group until you restore them."
   },
   "settings": {
     "title": "Settings",
@@ -227,6 +264,7 @@
     "checkIns": "Check-ins",
     "feedback": "Feedback given",
     "empty": "No activity yet.",
+    "emptyBody": "Numbers fill in as people check in and leave feedback.",
     "rowStat": "{{checkIns}} check-ins · {{feedback}} feedback",
     "averageRating": "Average rating {{rating}} of 5",
     "forbidden": "This report is for sponsors and organisers."
