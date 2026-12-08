@@ -14,7 +14,9 @@
     "copy": "Copy",
     "copied": "Copied",
     "edit": "Edit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "saved": "Saved",
+    "tryAgain": "Could not save. Try again."
   },
   "sync": {
     "savedOnPhone": "Saved on phone",
@@ -91,6 +93,12 @@
     "title": "Schedule",
     "empty": "The schedule will appear here once the organiser publishes it.",
     "emptyOrganizer": "No stops yet. Add the first one to get started.",
+    "emptyBody": "A stop is a place with a time. Add as many as you need.",
+    "added": "Stop added",
+    "deleted": "Stop deleted",
+    "nowSet": "Set as the current stop",
+    "confirmDeleteTitle": "Delete this stop?",
+    "confirmDeleteBody": "{{name}} will be removed. Check-ins at it are removed too.",
     "addStop": "Add a stop",
     "stopName": "Stop name",
     "stopDescription": "Description (optional)",
