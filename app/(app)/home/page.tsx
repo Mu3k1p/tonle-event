@@ -14,6 +14,7 @@ import {
   getActiveWorkspaceId,
   setActiveWorkspaceId
 } from "@/lib/workspaces/active";
+import { postJson } from "@/lib/api/client";
 
 type State = "idle" | "loading" | "no-telegram" | "no-workspace" | "error";
 
@@ -25,14 +26,18 @@ type Membership = {
   role: string;
 };
 
+type InviteCode = { role: string; code: string };
+
 export default function HomePage() {
   const { t } = useI18n();
   const router = useRouter();
   const [ws, setWs] = useState<Workspace | null>(null);
   const [memberships, setMemberships] = useState<Membership[]>([]);
+  const [codes, setCodes] = useState<InviteCode[]>([]);
   const [state, setState] = useState<State>("loading");
   const [sync, setSync] = useState<SyncState>("synced");
   const [checkingIn, setCheckingIn] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const initData = getTelegramInitData();
@@ -71,10 +76,29 @@ export default function HomePage() {
       setWs(workspace);
       if (workspace) setActiveWorkspaceId(workspace.id);
       setState(workspace ? "idle" : "no-workspace");
+
+      // Owners and organizers see the invite codes on their Home.
+      if (workspace && (workspace.role === "owner" || workspace.role === "organizer")) {
+        const cRes = await postJson("/api/workspaces/codes", { initData });
+        if (cRes.ok) {
+          const { codes: c } = (await cRes.json()) as { codes: InviteCode[] };
+          setCodes(c);
+        }
+      } else {
+        setCodes([]);
+      }
     } catch {
       setState("error");
     }
   }, []);
+
+  async function copyCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(code);
+      setTimeout(() => setCopied((c) => (c === code ? null : c)), 1500);
+    } catch {}
+  }
 
   useEffect(() => {
     readyTelegram();
@@ -153,6 +177,41 @@ export default function HomePage() {
               <span className="font-mono tracking-widest">{ws.join_code}</span>
             </p>
           </Card>
+
+          {codes.length > 0 && (ws.role === "owner" || ws.role === "organizer") && (
+            <Card>
+              <p className="text-xs uppercase tracking-wider text-obsidian/50">
+                {t("home.inviteCodes")}
+              </p>
+              <p className="mt-1 text-sm text-obsidian/70">
+                {t("home.inviteHint")}
+              </p>
+              <ul className="mt-3 flex flex-col gap-2">
+                {codes.map((c) => (
+                  <li
+                    key={c.role}
+                    className="flex items-center justify-between gap-3 rounded-card border border-stone bg-ivory px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs text-obsidian/60">
+                        {t(`manage.roles.${c.role}`)}
+                      </p>
+                      <p className="font-mono text-base tracking-widest text-forest">
+                        {c.code}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => copyCode(c.code)}
+                      className="tap rounded-pill border border-forest px-3 py-1 text-xs text-forest"
+                    >
+                      {copied === c.code ? t("common.copied") : t("common.copy")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           {memberships.length > 1 && (
             <Card>

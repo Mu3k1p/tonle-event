@@ -48,20 +48,38 @@ export async function POST(req: Request) {
     );
   }
 
+  // Resolve role from the invite code; fall back to the legacy
+  // workspaces.join_code (treated as the attendee code).
+  const { data: invite } = await supabase
+    .from("invite_codes")
+    .select("workspace_id, role")
+    .eq("code", parsed.data.code)
+    .maybeSingle();
+
+  let workspaceId: string | null = invite?.workspace_id ?? null;
+  let roleFromCode: string = invite?.role ?? "attendee";
+  if (!workspaceId) {
+    const { data: ws } = await supabase
+      .from("workspaces")
+      .select("id")
+      .eq("join_code", parsed.data.code)
+      .maybeSingle();
+    workspaceId = ws?.id ?? null;
+  }
+  if (!workspaceId) {
+    return NextResponse.json({ error: "code_not_found" }, { status: 404 });
+  }
+
   const { data: workspace, error: wsErr } = await supabase
     .from("workspaces")
     .select("id, name, kind, join_code")
-    .eq("join_code", parsed.data.code)
+    .eq("id", workspaceId)
     .maybeSingle();
-
-  if (wsErr) {
+  if (wsErr || !workspace) {
     return NextResponse.json(
-      { error: "workspace_lookup_failed", detail: wsErr.message },
+      { error: "workspace_lookup_failed", detail: wsErr?.message },
       { status: 500 }
     );
-  }
-  if (!workspace) {
-    return NextResponse.json({ error: "code_not_found" }, { status: 404 });
   }
 
   // Idempotent: if already a member, return the existing membership.
@@ -80,7 +98,7 @@ export async function POST(req: Request) {
     const { error: memErr } = await supabase.from("memberships").insert({
       workspace_id: workspace.id,
       user_id: user.id,
-      role: "attendee",
+      role: roleFromCode,
       status: "active"
     });
     if (memErr) {
