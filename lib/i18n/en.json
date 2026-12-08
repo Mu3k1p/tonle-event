@@ -10,7 +10,9 @@
     "cancel": "Cancel",
     "save": "Save",
     "retry": "Retry",
-    "agree": "I agree"
+    "agree": "I agree",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "sync": {
     "savedOnPhone": "Saved on phone",
@@ -72,7 +74,9 @@
     "announcement": "Announcement",
     "sponsorHint": "You have a sponsor seat on this event.",
     "viewReport": "View report",
-    "yourGroups": "Your groups"
+    "yourGroups": "Your groups",
+    "inviteCodes": "Invite codes",
+    "inviteHint": "Share each code with the right people. Whoever joins with a code gets that role."
   },
   "join": {
     "working": "Joining...",

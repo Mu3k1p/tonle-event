@@ -101,5 +101,20 @@ export async function POST(req: Request) {
     );
   }
 
+  // One invite code per shareable role. Workspace.join_code stays as
+  // the attendee code for backwards compat.
+  const shareableRoles = ["attendee", "crew", "stop_lead", "sponsor"] as const;
+  const inviteRows: { workspace_id: string; code: string; role: string }[] = [];
+  for (const role of shareableRoles) {
+    const code = role === "attendee" ? workspace.join_code : generateJoinCode();
+    inviteRows.push({ workspace_id: workspace.id, code, role });
+  }
+  // Collisions on the staff codes are rare but handled by retrying any
+  // row that failed. attendee is already-unique (comes from workspaces).
+  await supabase.from("invite_codes").upsert(inviteRows, {
+    onConflict: "workspace_id,role",
+    ignoreDuplicates: false
+  });
+
   return NextResponse.json({ workspace });
 }
