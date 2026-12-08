@@ -12,7 +12,14 @@ const Body = z.object({
   description: z.string().trim().max(500).optional(),
   address: z.string().trim().max(200).optional(),
   startsAt: z.string().datetime().optional(),
-  endsAt: z.string().datetime().optional()
+  endsAt: z.string().datetime().optional(),
+  leadUserId: z.string().uuid().nullable().optional(),
+  crewNotes: z.string().trim().max(1000).optional(),
+  capacity: z.number().int().min(0).max(100000).nullable().optional(),
+  photoUrl: z.string().trim().url().max(500).optional(),
+  contactPhone: z.string().trim().max(40).optional(),
+  activities: z.string().trim().max(2000).optional(),
+  resources: z.string().trim().max(2000).optional()
 });
 
 export async function POST(req: Request) {
@@ -55,9 +62,18 @@ export async function POST(req: Request) {
       address: parsed.data.address ?? null,
       starts_at: parsed.data.startsAt ?? null,
       ends_at: parsed.data.endsAt ?? null,
-      order_index: order
+      order_index: order,
+      lead_user_id: parsed.data.leadUserId ?? null,
+      crew_notes: parsed.data.crewNotes ?? null,
+      capacity: parsed.data.capacity ?? null,
+      photo_url: parsed.data.photoUrl ?? null,
+      contact_phone: parsed.data.contactPhone ?? null,
+      activities: parsed.data.activities ?? null,
+      resources: parsed.data.resources ?? null
     })
-    .select("id, name, description, address, starts_at, ends_at, order_index")
+    .select(
+      "id, name, description, address, starts_at, ends_at, order_index, lead_user_id, crew_notes, capacity, photo_url, contact_phone, activities, resources"
+    )
     .single();
 
   if (error || !stop) {

@@ -103,6 +103,17 @@
     "stopAddress": "Address (optional)",
     "startsAt": "Starts at (optional)",
     "endsAt": "Ends at (optional)",
+    "lead": "Stop lead",
+    "noLead": "No one assigned",
+    "capacity": "Expected headcount",
+    "contactPhone": "Contact phone",
+    "photoUrl": "Photo link (optional)",
+    "activities": "Activities",
+    "activitiesHint": "One activity per line.",
+    "resources": "Resources needed",
+    "resourcesHint": "What crew should bring. One per line.",
+    "crewNotes": "Notes for crew",
+    "crewNotesHint": "Private. Attendees never see this.",
     "confirmDelete": "Delete this stop? Check-ins at it are removed too."
   },
   "feedback": {

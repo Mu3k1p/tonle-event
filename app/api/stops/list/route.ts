@@ -30,7 +30,9 @@ export async function POST(req: Request) {
   const [stopsRes, wsRes] = await Promise.all([
     supabase
       .from("stops")
-      .select("id, name, description, address, starts_at, ends_at, order_index, lead_user_id")
+      .select(
+        "id, name, description, address, starts_at, ends_at, order_index, lead_user_id, crew_notes, capacity, photo_url, contact_phone, activities, resources"
+      )
       .eq("workspace_id", workspaceId)
       .order("order_index", { ascending: true })
       .order("starts_at", { ascending: true, nullsFirst: false }),
