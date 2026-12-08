@@ -7,6 +7,7 @@ import { Shell } from "@/components/Shell";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { getTelegramInitData } from "@/lib/telegram/client";
+import { postJson } from "@/lib/api/client";
 
 type Announcement = {
   id: string;
@@ -27,11 +28,7 @@ export default function BroadcastPage() {
   const load = useCallback(async () => {
     const initData = getTelegramInitData();
     if (!initData) return;
-    const res = await fetch("/api/announcements/list", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ initData })
-    });
+    const res = await postJson("/api/announcements/list", { initData });
     if (!res.ok) return;
     const { announcements } = (await res.json()) as {
       announcements: Announcement[];
@@ -49,10 +46,9 @@ export default function BroadcastPage() {
     const initData = getTelegramInitData();
     if (!initData || !body.trim()) return;
     setWorking(true);
-    const res = await fetch("/api/announcements/create", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ initData, body: body.trim() })
+    const res = await postJson("/api/announcements/create", {
+      initData,
+      body: body.trim()
     });
     setWorking(false);
     if (res.status === 403) {
