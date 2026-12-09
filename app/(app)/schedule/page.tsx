@@ -18,6 +18,7 @@ import {
 } from "@/components/ui";
 import { getTelegramInitData } from "@/lib/telegram/client";
 import { postJson } from "@/lib/api/client";
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 
 type Stop = {
   id: string;
@@ -102,6 +103,7 @@ export default function SchedulePage() {
   const [working, setWorking] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Stop | null>(null);
   const [removing, setRemoving] = useState(false);
+  const showSkeleton = useDelayedFlag(loading);
 
   const load = useCallback(async () => {
     const initData = getTelegramInitData();
@@ -226,7 +228,7 @@ export default function SchedulePage() {
 
   return (
     <Shell title={t("schedule.title")} sync="synced">
-      {loading && (
+      {loading && showSkeleton && (
         <>
           <SkeletonCard />
           <SkeletonCard />

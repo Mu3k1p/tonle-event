@@ -4,7 +4,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 type Variant = "primary" | "secondary" | "ghost";
 
 const base =
-  "tap inline-flex items-center justify-center rounded-card px-5 text-base font-medium transition-colors disabled:opacity-60";
+  "tap inline-flex items-center justify-center rounded-card px-5 text-base font-medium transition-[background-color,transform] duration-fast active:scale-[0.97] disabled:opacity-60 disabled:active:scale-100";
 
 const styles: Record<Variant, string> = {
   primary: "bg-british text-ivory hover:bg-forest",
