@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { Shell } from "@/components/Shell";
@@ -15,24 +15,11 @@ import {
 } from "@/components/ui";
 import { getTelegramInitData, readyTelegram } from "@/lib/telegram/client";
 import { enqueue, wireOnlineDrain } from "@/lib/offline/queue";
-import type { Workspace } from "@/lib/workspaces/client";
 import type { SyncState } from "@/components/SyncChip";
-import {
-  getActiveWorkspaceId,
-  setActiveWorkspaceId
-} from "@/lib/workspaces/active";
 import { postJson } from "@/lib/api/client";
 import { useVisibleInterval } from "@/lib/hooks/useInterval";
-
-type State = "idle" | "loading" | "no-telegram" | "no-workspace" | "error";
-
-type Membership = {
-  id: string;
-  name: string;
-  kind: string;
-  join_code: string;
-  role: string;
-};
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
+import { useWorkspace } from "@/lib/workspaces/provider";
 
 type InviteCode = { role: string; code: string };
 
@@ -42,62 +29,55 @@ export default function HomePage() {
   const { t } = useI18n();
   const router = useRouter();
   const toast = useToast();
-  const [ws, setWs] = useState<Workspace | null>(null);
-  const [memberships, setMemberships] = useState<Membership[]>([]);
+  const { loading, workspace: ws, memberships, refresh, switchTo } = useWorkspace();
   const [codes, setCodes] = useState<InviteCode[]>([]);
-  const [state, setState] = useState<State>("loading");
   const [sync, setSync] = useState<SyncState>("synced");
   const [checkingIn, setCheckingIn] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [rotateTarget, setRotateTarget] = useState<string | null>(null);
   const [rotating, setRotating] = useState(false);
+  const showSkeleton = useDelayedFlag(loading);
 
-  const load = useCallback(async (quiet = false) => {
-    const initData = getTelegramInitData();
-    if (!initData) {
-      setState("no-telegram");
-      return;
-    }
-    if (!quiet) setState("loading");
-    const activeId = getActiveWorkspaceId();
-    try {
-      const [listRes, currRes] = await Promise.all([
-        postJson("/api/workspaces/list", { initData }),
-        postJson("/api/workspaces/current", {
-          initData,
-          ...(activeId ? { workspaceId: activeId } : {})
-        })
-      ]);
-      if (!currRes.ok) throw new Error(await currRes.text());
-      const { workspace } = (await currRes.json()) as {
-        workspace: Workspace | null;
-      };
-      if (listRes.ok) {
-        const { workspaces } = (await listRes.json()) as {
-          workspaces: Membership[];
-        };
-        setMemberships(workspaces);
-      }
-      setWs(workspace);
-      if (workspace) setActiveWorkspaceId(workspace.id);
-      setState(workspace ? "idle" : "no-workspace");
-
-      if (workspace && (workspace.role === "owner" || workspace.role === "organizer")) {
-        const cRes = await postJson("/api/workspaces/codes", { initData });
-        if (cRes.ok) {
-          const { codes: c } = (await cRes.json()) as { codes: InviteCode[] };
-          setCodes(c);
-        }
-      } else {
-        setCodes([]);
-      }
-    } catch {
-      if (!quiet) setState("error");
-    }
+  useEffect(() => {
+    readyTelegram();
+    wireOnlineDrain();
   }, []);
 
-  // Light background refresh for the "now" stop and new announcements.
-  useVisibleInterval(() => void load(true), POLL_MS);
+  // Warm the routes a given role is likely to tap next.
+  useEffect(() => {
+    if (!ws) return;
+    const routes = ["/schedule", "/feedback", "/booths"];
+    if (ws.role === "stop_lead" || ws.role === "crew") routes.push("/roster");
+    if (ws.role === "organizer" || ws.role === "owner") {
+      routes.push("/roster", "/manage", "/broadcast", "/raffle");
+    }
+    if (ws.role === "sponsor") routes.push("/sponsor");
+    for (const r of routes) router.prefetch(r);
+  }, [ws?.id, ws?.role, router]);
+
+  // Pull invite codes when the workspace or role changes.
+  useEffect(() => {
+    if (!ws || (ws.role !== "owner" && ws.role !== "organizer")) {
+      setCodes([]);
+      return;
+    }
+    const initData = getTelegramInitData();
+    if (!initData) return;
+    let cancelled = false;
+    (async () => {
+      const res = await postJson("/api/workspaces/codes", { initData });
+      if (!cancelled && res.ok) {
+        const { codes: c } = (await res.json()) as { codes: InviteCode[] };
+        setCodes(c);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [ws?.id, ws?.role]);
+
+  // Keep current_stop + announcements fresh while the tab is open.
+  useVisibleInterval(() => void refresh({ quiet: true }), POLL_MS);
 
   async function copyCode(code: string) {
     try {
@@ -105,17 +85,6 @@ export default function HomePage() {
       setCopied(code);
       setTimeout(() => setCopied((c) => (c === code ? null : c)), 1500);
     } catch {}
-  }
-
-  useEffect(() => {
-    readyTelegram();
-    wireOnlineDrain();
-    void load();
-  }, [load]);
-
-  function pickWorkspace(id: string) {
-    setActiveWorkspaceId(id);
-    void load();
   }
 
   async function checkIn() {
@@ -128,7 +97,7 @@ export default function HomePage() {
     if (result.ok) {
       setSync("synced");
       toast.show("success", t("home.checkedInToast"));
-      await load(true);
+      await refresh({ quiet: true });
     } else if (!result.response) {
       setSync("saved");
       toast.show("info", t("home.savedOffline"));
@@ -158,7 +127,7 @@ export default function HomePage() {
     }
   }
 
-  if (state === "loading") {
+  if (loading && showSkeleton) {
     return (
       <Shell title={t("home.title")} sync={sync}>
         <SkeletonCard />
@@ -167,7 +136,7 @@ export default function HomePage() {
     );
   }
 
-  if (state === "no-workspace") {
+  if (!loading && !ws) {
     return (
       <Shell title={t("home.title")} sync={sync}>
         <EmptyState
@@ -190,17 +159,6 @@ export default function HomePage() {
 
   return (
     <Shell title={ws?.name ?? t("home.title")} sync={sync}>
-      {state === "no-telegram" && (
-        <EmptyState title={t("home.noTelegram")} />
-      )}
-
-      {state === "error" && (
-        <EmptyState
-          title={t("home.sessionError")}
-          action={<Button onClick={() => void load()}>{t("common.retry")}</Button>}
-        />
-      )}
-
       {ws && (
         <>
           <Card>
@@ -244,7 +202,7 @@ export default function HomePage() {
                       <button
                         type="button"
                         onClick={() => copyCode(c.code)}
-                        className="tap rounded-pill border border-forest px-3 py-1 text-xs text-forest"
+                        className="tap rounded-pill border border-forest px-3 py-1 text-xs text-forest transition-transform active:scale-95"
                       >
                         {copied === c.code ? t("common.copied") : t("common.copy")}
                       </button>
@@ -252,7 +210,7 @@ export default function HomePage() {
                         <button
                           type="button"
                           onClick={() => setRotateTarget(c.role)}
-                          className="tap rounded-pill border border-bronze px-3 py-1 text-xs text-bronze"
+                          className="tap rounded-pill border border-bronze px-3 py-1 text-xs text-bronze transition-transform active:scale-95"
                         >
                           {t("home.rotate")}
                         </button>
@@ -276,9 +234,9 @@ export default function HomePage() {
                     <li key={m.id}>
                       <button
                         type="button"
-                        onClick={() => !active && pickWorkspace(m.id)}
+                        onClick={() => !active && switchTo(m.id)}
                         disabled={active}
-                        className={`tap w-full rounded-card border px-4 py-3 text-left ${
+                        className={`tap w-full rounded-card border px-4 py-3 text-left transition-transform active:scale-[0.98] ${
                           active
                             ? "border-forest bg-forest/5"
                             : "border-stone bg-ivory hover:bg-stone/30"
