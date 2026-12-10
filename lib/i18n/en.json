@@ -267,6 +267,23 @@
     "emptyBody": "Numbers fill in as people check in and leave feedback.",
     "rowStat": "{{checkIns}} check-ins · {{feedback}} feedback",
     "averageRating": "Average rating {{rating}} of 5",
-    "forbidden": "This report is for sponsors and organisers."
+    "forbidden": "This report is for sponsors and organisers.",
+    "yourBooth": "Your booth",
+    "noBooth": "No booth linked yet. The organiser will attach one.",
+    "noSponsor": "Your sponsor account is not fully set up. Ask the organiser to add you.",
+    "visit": "Visit website",
+    "manageTitle": "Sponsors",
+    "manageEmpty": "No sponsors yet.",
+    "manageEmptyBody": "Add a sponsor to give them a logo, tier, and their own join code.",
+    "add": "Add sponsor",
+    "nameLabel": "Sponsor name",
+    "logoLabel": "Logo URL",
+    "tierLabel": "Tier (Gold, Silver, Partner...)",
+    "boothLabel": "Linked booth",
+    "noBoothOption": "No booth",
+    "codeLabel": "Join code",
+    "rotateCode": "Rotate code",
+    "confirmDelete": "Delete this sponsor?",
+    "confirmDeleteBody": "Their join code stops working and their members become attendees."
   }
 }

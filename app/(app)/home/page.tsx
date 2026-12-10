@@ -51,6 +51,7 @@ export default function HomePage() {
     if (ws.role === "organizer" || ws.role === "owner") {
       routes.push("/roster", "/manage", "/broadcast", "/raffle");
     }
+    if (ws.role === "owner") routes.push("/manage-sponsors");
     if (ws.role === "sponsor") routes.push("/sponsor");
     for (const r of routes) router.prefetch(r);
   }, [ws?.id, ws?.role, router]);
@@ -347,6 +348,11 @@ export default function HomePage() {
                     <Button onClick={() => router.push("/raffle")}>
                       {t("home.raffle")}
                     </Button>
+                    {ws.role === "owner" && (
+                      <Button onClick={() => router.push("/manage-sponsors")}>
+                        {t("sponsor.manageTitle")}
+                      </Button>
+                    )}
                   </>
                 )}
               </div>

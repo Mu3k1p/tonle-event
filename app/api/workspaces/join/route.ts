@@ -60,16 +60,29 @@ export async function POST(req: Request) {
     );
   }
 
-  // Resolve role from the invite code; fall back to the legacy
-  // workspaces.join_code (treated as the attendee code).
-  const { data: invite } = await supabase
-    .from("invite_codes")
-    .select("workspace_id, role")
+  // Resolve role from the sponsor code first (per-sponsor identity),
+  // then the invite code, then fall back to the legacy workspaces.join_code.
+  const { data: sponsorRow } = await supabase
+    .from("sponsors")
+    .select("id, workspace_id")
     .eq("code", parsed.data.code)
     .maybeSingle();
 
-  let workspaceId: string | null = invite?.workspace_id ?? null;
-  let roleFromCode: string = invite?.role ?? "attendee";
+  let workspaceId: string | null = sponsorRow?.workspace_id ?? null;
+  let roleFromCode: string = sponsorRow ? "sponsor" : "attendee";
+  let sponsorId: string | null = sponsorRow?.id ?? null;
+
+  if (!workspaceId) {
+    const { data: invite } = await supabase
+      .from("invite_codes")
+      .select("workspace_id, role")
+      .eq("code", parsed.data.code)
+      .maybeSingle();
+    if (invite) {
+      workspaceId = invite.workspace_id;
+      roleFromCode = invite.role;
+    }
+  }
   if (!workspaceId) {
     const { data: ws } = await supabase
       .from("workspaces")
@@ -111,7 +124,8 @@ export async function POST(req: Request) {
       workspace_id: workspace.id,
       user_id: user.id,
       role: roleFromCode,
-      status: "active"
+      status: "active",
+      sponsor_id: sponsorId
     });
     if (memErr) {
       return NextResponse.json(
@@ -119,6 +133,13 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
+  } else if (sponsorId) {
+    // Rejoining via a sponsor code: keep the membership pointed at the sponsor
+    // that code belongs to (handles sponsor swap).
+    await supabase
+      .from("memberships")
+      .update({ sponsor_id: sponsorId, role: "sponsor" })
+      .eq("id", existing.id);
   }
 
   return NextResponse.json({
