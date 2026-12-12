@@ -35,6 +35,7 @@ type Stop = {
   contact_phone: string | null;
   activities: string | null;
   resources: string | null;
+  map_url: string | null;
   checked_in: boolean;
 };
 
@@ -60,6 +61,7 @@ type Draft = {
   contactPhone: string;
   activities: string;
   resources: string;
+  mapUrl: string;
 };
 
 const EMPTY_DRAFT: Draft = {
@@ -75,7 +77,8 @@ const EMPTY_DRAFT: Draft = {
   photoUrl: "",
   contactPhone: "",
   activities: "",
-  resources: ""
+  resources: "",
+  mapUrl: ""
 };
 
 function toLocalInput(iso: string | null): string {
@@ -176,7 +179,8 @@ export default function SchedulePage() {
       photoUrl: str(draft.photoUrl),
       contactPhone: str(draft.contactPhone),
       activities: str(draft.activities),
-      resources: str(draft.resources)
+      resources: str(draft.resources),
+      mapUrl: str(draft.mapUrl)
     };
     const res = isUpdate
       ? await postJson("/api/stops/update", { ...body, stopId: draft.id })
@@ -288,6 +292,28 @@ export default function SchedulePage() {
                     loading="lazy"
                   />
                 )}
+                {(stop.map_url || stop.contact_phone) && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {stop.map_url && (
+                      <a
+                        href={stop.map_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="tap inline-flex items-center rounded-pill bg-forest/15 px-3 py-1 text-xs font-medium text-forest"
+                      >
+                        {t("schedule.openMap")}
+                      </a>
+                    )}
+                    {stop.contact_phone && (
+                      <a
+                        href={`tel:${stop.contact_phone}`}
+                        className="tap inline-flex items-center rounded-pill bg-british/10 px-3 py-1 text-xs font-medium text-british"
+                      >
+                        {t("schedule.callLead")}
+                      </a>
+                    )}
+                  </div>
+                )}
                 <dl className="mt-2 grid grid-cols-1 gap-1 text-xs text-obsidian/70 sm:grid-cols-2">
                   {lead && (
                     <div>
@@ -374,7 +400,8 @@ export default function SchedulePage() {
                       photoUrl: stop.photo_url ?? "",
                       contactPhone: stop.contact_phone ?? "",
                       activities: stop.activities ?? "",
-                      resources: stop.resources ?? ""
+                      resources: stop.resources ?? "",
+                      mapUrl: stop.map_url ?? ""
                     })
                   }
                 >
@@ -532,6 +559,22 @@ export default function SchedulePage() {
                   onChange={(e) => setDraft({ ...draft, photoUrl: e.target.value })}
                   maxLength={500}
                   placeholder="https://"
+                />
+              )}
+            </FormField>
+            <FormField
+              label={t("schedule.mapUrl")}
+              hint={t("schedule.mapUrlHint")}
+              optional
+            >
+              {({ id }) => (
+                <Input
+                  id={id}
+                  type="url"
+                  value={draft.mapUrl}
+                  onChange={(e) => setDraft({ ...draft, mapUrl: e.target.value })}
+                  maxLength={500}
+                  placeholder="https://maps.google.com/..."
                 />
               )}
             </FormField>

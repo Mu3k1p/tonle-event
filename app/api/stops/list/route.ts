@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     supabase
       .from("stops")
       .select(
-        "id, name, description, address, starts_at, ends_at, order_index, lead_user_id, crew_notes, capacity, photo_url, contact_phone, activities, resources"
+        "id, name, description, address, starts_at, ends_at, order_index, lead_user_id, crew_notes, capacity, photo_url, contact_phone, activities, resources, map_url"
       )
       .eq("workspace_id", workspaceId)
       .order("order_index", { ascending: true })

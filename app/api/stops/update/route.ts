@@ -20,7 +20,8 @@ const Body = z.object({
   photoUrl: z.string().trim().url().max(500).nullable().optional(),
   contactPhone: z.string().trim().max(40).nullable().optional(),
   activities: z.string().trim().max(2000).nullable().optional(),
-  resources: z.string().trim().max(2000).nullable().optional()
+  resources: z.string().trim().max(2000).nullable().optional(),
+  mapUrl: z.string().trim().url().max(500).nullable().optional()
 });
 
 export async function POST(req: Request) {
@@ -64,6 +65,7 @@ export async function POST(req: Request) {
   if (parsed.data.contactPhone !== undefined) patch.contact_phone = parsed.data.contactPhone;
   if (parsed.data.activities !== undefined) patch.activities = parsed.data.activities;
   if (parsed.data.resources !== undefined) patch.resources = parsed.data.resources;
+  if (parsed.data.mapUrl !== undefined) patch.map_url = parsed.data.mapUrl;
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ ok: true });
   }

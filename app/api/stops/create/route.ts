@@ -19,7 +19,8 @@ const Body = z.object({
   photoUrl: z.string().trim().url().max(500).optional(),
   contactPhone: z.string().trim().max(40).optional(),
   activities: z.string().trim().max(2000).optional(),
-  resources: z.string().trim().max(2000).optional()
+  resources: z.string().trim().max(2000).optional(),
+  mapUrl: z.string().trim().url().max(500).optional()
 });
 
 export async function POST(req: Request) {
@@ -69,10 +70,11 @@ export async function POST(req: Request) {
       photo_url: parsed.data.photoUrl ?? null,
       contact_phone: parsed.data.contactPhone ?? null,
       activities: parsed.data.activities ?? null,
-      resources: parsed.data.resources ?? null
+      resources: parsed.data.resources ?? null,
+      map_url: parsed.data.mapUrl ?? null
     })
     .select(
-      "id, name, description, address, starts_at, ends_at, order_index, lead_user_id, crew_notes, capacity, photo_url, contact_phone, activities, resources"
+      "id, name, description, address, starts_at, ends_at, order_index, lead_user_id, crew_notes, capacity, photo_url, contact_phone, activities, resources, map_url"
     )
     .single();
 

@@ -20,6 +20,7 @@ export type Workspace = {
   name: string;
   kind: "simple" | "tour" | "stop";
   join_code: string;
+  public_slug: string | null;
   role: "owner" | "organizer" | "stop_lead" | "crew" | "attendee" | "sponsor";
   member_count: number;
   current_stop: CurrentStop | null;

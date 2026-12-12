@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
   const wsRes = await supabase
     .from("workspaces")
-    .select("id, name, kind, join_code, current_stop_id")
+    .select("id, name, kind, join_code, current_stop_id, public_slug")
     .eq("id", workspaceId)
     .maybeSingle();
   const ws = wsRes.data;
@@ -82,6 +82,7 @@ export async function POST(req: Request) {
       name: ws.name,
       kind: ws.kind,
       join_code: ws.join_code,
+      public_slug: ws.public_slug ?? null,
       role,
       member_count: countRes.count ?? 1,
       current_stop: currentStop,

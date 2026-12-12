@@ -62,7 +62,12 @@ export async function POST(req: Request) {
   }
 
   // Create workspace with a unique join code, retrying on collision.
-  let workspace: { id: string; name: string; join_code: string } | null = null;
+  let workspace: {
+    id: string;
+    name: string;
+    join_code: string;
+    public_slug: string | null;
+  } | null = null;
   let lastErr: string | null = null;
   for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
     const code = generateJoinCode();
@@ -72,9 +77,10 @@ export async function POST(req: Request) {
         name: parsed.data.name,
         kind: parsed.data.kind,
         owner_user_id: user.id,
-        join_code: code
+        join_code: code,
+        public_slug: "e-" + code.toLowerCase()
       })
-      .select("id, name, join_code")
+      .select("id, name, join_code, public_slug")
       .single();
 
     if (!error && data) {

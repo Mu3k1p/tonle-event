@@ -177,6 +177,35 @@ export default function HomePage() {
             </div>
           </Card>
 
+          {ws.public_slug && (ws.role === "owner" || ws.role === "organizer") && (
+            <Card>
+              <p className="text-xs uppercase tracking-wider text-obsidian/50">
+                {t("home.sharePublic")}
+              </p>
+              <p className="mt-1 text-sm text-obsidian/70">
+                {t("home.sharePublicHint")}
+              </p>
+              <div className="mt-3 flex items-center justify-between gap-3 rounded-card border border-stone bg-ivory px-3 py-2">
+                <code className="truncate text-xs text-forest">
+                  {`/e/${ws.public_slug}`}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = `${window.location.origin}/e/${ws.public_slug}`;
+                    navigator.clipboard?.writeText(url).then(
+                      () => toast.show("success", t("common.copied")),
+                      () => toast.show("danger", t("common.tryAgain"))
+                    );
+                  }}
+                  className="tap rounded-pill border border-forest px-3 py-1 text-xs text-forest active:scale-95"
+                >
+                  {t("common.copy")}
+                </button>
+              </div>
+            </Card>
+          )}
+
           {codes.length > 0 && (ws.role === "owner" || ws.role === "organizer") && (
             <Card>
               <p className="text-xs uppercase tracking-wider text-obsidian/50">

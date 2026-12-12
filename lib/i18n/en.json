@@ -81,6 +81,8 @@
     "yourGroups": "Your groups",
     "inviteCodes": "Invite codes",
     "inviteHint": "Share each code with the right people. Whoever joins with a code gets that role.",
+    "sharePublic": "Public share page",
+    "sharePublicHint": "Opens outside Telegram. Shows a QR code and the schedule. Print it on posters.",
     "rotate": "Rotate",
     "rotateConfirmTitle": "Rotate this code?",
     "rotateConfirmBody": "The old code stops working. People you already invited need the new one.",
@@ -129,6 +131,10 @@
     "resourcesHint": "What crew should bring. One per line.",
     "crewNotes": "Notes for crew",
     "crewNotesHint": "Private. Attendees never see this.",
+    "mapUrl": "Map link",
+    "mapUrlHint": "A Google Maps or similar URL. Attendees can tap to open it.",
+    "openMap": "Open map",
+    "callLead": "Call lead",
     "confirmDelete": "Delete this stop? Check-ins at it are removed too."
   },
   "feedback": {
