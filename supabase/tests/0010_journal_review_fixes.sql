@@ -1,0 +1,26 @@
+-- Fixes from the final review: leased deliveries and protected old addresses. Run with: supabase test db
+begin;
+select plan(6);
+insert into public.users (id, telegram_id, first_name) values ('81111111-1111-1111-1111-111111111111', 80001, 'Owner');
+insert into public.workspaces (id, name, kind, owner_user_id, join_code) values ('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'T', 'simple', '81111111-1111-1111-1111-111111111111', 'TSTNWS');
+select journal.bootstrap_workspace('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', null);
+insert into journal.subscribers (workspace_id, email, status) values ('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'a@example.com', 'active'), ('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'b@example.com', 'active');
+insert into journal.campaigns (id, workspace_id, subject) values ('8ccccccc-cccc-cccc-cccc-cccccccccccc', '8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Weekly');
+select journal.start_campaign('8ccccccc-cccc-cccc-cccc-cccccccccccc');
+create temp table c1 as select * from journal.claim_deliveries('8ccccccc-cccc-cccc-cccc-cccccccccccc', 10);
+select ok(not journal.finish_campaign('8ccccccc-cccc-cccc-cccc-cccccccccccc'), 'claimed but not sent: not finished, nothing counted as sent');
+select is((select count(*) from journal.claim_deliveries('8ccccccc-cccc-cccc-cccc-cccccccccccc', 10)), 0::bigint, 'a fresh claim is not handed out again');
+update journal.deliveries set claimed_at = now() - interval '11 minutes' where campaign_id = '8ccccccc-cccc-cccc-cccc-cccccccccccc';
+select is((select count(*) from journal.claim_deliveries('8ccccccc-cccc-cccc-cccc-cccccccccccc', 10)), 2::bigint, 'an abandoned claim is picked up again after 10 minutes');
+select journal.mark_sent(delivery_id) from c1;
+select ok(journal.finish_campaign('8ccccccc-cccc-cccc-cccc-cccccccccccc'), 'once marked sent, the campaign finishes');
+insert into journal.authors (id, workspace_id, name, slug) values ('8ddddddd-dddd-dddd-dddd-dddddddddddd', '8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A', 'a');
+create temp table t as select (select id from journal.categories where workspace_id = '8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' limit 1) as cat;
+create temp table a1 as select journal.save_article('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', null, jsonb_build_object('title', 'Old', 'slug', 'famous', 'category_id', (select cat from t), 'author_id', '8ddddddd-dddd-dddd-dddd-dddddddddddd')) as id;
+update journal.articles set status = 'published', published_at = now() - interval '1 day' where id = (select id from a1);
+select journal.save_article('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', null, jsonb_build_object('article_id', (select id from a1), 'title', 'Old', 'slug', 'renamed', 'category_id', (select cat from t), 'author_id', '8ddddddd-dddd-dddd-dddd-dddddddddddd'));
+create temp table a2 as select journal.save_article('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', null, jsonb_build_object('title', 'Squatter', 'slug', 'famous', 'category_id', (select cat from t), 'author_id', '8ddddddd-dddd-dddd-dddd-dddddddddddd')) as id;
+select is((select slug from journal.articles where id = (select id from a2)), 'famous-2', 'a new article cannot take another article''s old address');
+select is(journal.resolve_slug('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'famous'), 'renamed', 'and the old address still redirects to its own article');
+select * from finish();
+rollback;

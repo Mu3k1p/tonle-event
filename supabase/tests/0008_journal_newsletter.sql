@@ -1,0 +1,27 @@
+-- Newsletter: double opt-in, neutral repeats, one claim per delivery. Run with: supabase test db
+begin;
+select plan(14);
+insert into public.users (id, telegram_id, first_name) values ('81111111-1111-1111-1111-111111111111', 80001, 'Owner');
+insert into public.workspaces (id, name, kind, owner_user_id, join_code) values ('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'T', 'simple', '81111111-1111-1111-1111-111111111111', 'TSTNWS');
+create temp table s1 as select * from journal.subscribe('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', ' Reader@Example.com ', 'hash');
+select ok((select send_confirmation from s1), 'a new address gets a confirmation email');
+select is((select status::text from journal.subscribers where email = 'reader@example.com'), 'pending', 'and starts as pending, stored in lower case');
+select ok(not (select send_confirmation from journal.subscribe('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'reader@example.com', 'hash')), 'signing up again within 10 minutes sends nothing more');
+select is(journal.confirm_subscription((select token from s1)), 'confirmed', 'the confirmation link activates it');
+select is(journal.confirm_subscription((select token from s1)), 'already', 'confirming twice is harmless');
+select ok(not (select send_confirmation from journal.subscribe('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'reader@example.com', 'hash')), 'an active subscriber signing up again gets no email (neutral answer)');
+insert into journal.subscribers (workspace_id, email, status) values ('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'b@example.com', 'active'), ('8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'p@example.com', 'pending');
+insert into journal.campaigns (id, workspace_id, subject) values ('8ccccccc-cccc-cccc-cccc-cccccccccccc', '8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Weekly');
+select is(journal.start_campaign('8ccccccc-cccc-cccc-cccc-cccccccccccc'), 2, 'a campaign goes only to the two active subscribers');
+select throws_like($$select journal.start_campaign('8ccccccc-cccc-cccc-cccc-cccccccccccc')$$, 'invalid_transition%', 'a campaign cannot be started twice');
+create temp table c1 as select * from journal.claim_deliveries('8ccccccc-cccc-cccc-cccc-cccccccccccc', 1);
+create temp table c2 as select * from journal.claim_deliveries('8ccccccc-cccc-cccc-cccc-cccccccccccc', 10);
+select is((select count(*) from c1) + (select count(*) from c2), 2::bigint, 'each delivery is claimed exactly once');
+select ok(not exists (select 1 from c1 join c2 using (delivery_id)), 'no delivery is handed out twice');
+select ok(not journal.finish_campaign('8ccccccc-cccc-cccc-cccc-cccccccccccc'), 'claimed but not yet sent: the campaign is not finished');
+select journal.mark_sent(delivery_id) from (select delivery_id from c1 union all select delivery_id from c2) x;
+select ok(journal.finish_campaign('8ccccccc-cccc-cccc-cccc-cccccccccccc'), 'once every claimed email is sent, the campaign is finished');
+select is(journal.unsubscribe((select delivery_token from c1)), 'unsubscribed', 'the link in an email unsubscribes');
+select is((select count(*) from journal.subscribers where workspace_id = '8aaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and status = 'active'), 1::bigint, 'one active subscriber is left');
+select * from finish();
+rollback;
