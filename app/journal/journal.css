@@ -1,0 +1,46 @@
+/* Reading styles for article and page bodies rendered by lib/journal/render.ts. */
+.journal-prose { color: #121212; font-size: 1.0625rem; line-height: 1.8; }
+.journal-prose > * + * { margin-top: 1.25em; }
+.journal-prose h2 { margin-top: 2em; font-size: 1.6rem; line-height: 1.25; font-weight: 800; color: #0B2E22; scroll-margin-top: 6rem; }
+.journal-prose h3 { margin-top: 1.6em; font-size: 1.25rem; line-height: 1.3; font-weight: 700; color: #0B2E22; scroll-margin-top: 6rem; }
+.journal-prose a { color: #1B4332; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #A1703B; }
+.journal-prose a:hover { color: #A1703B; }
+.journal-prose ul, .journal-prose ol { padding-left: 1.4em; }
+.journal-prose ul { list-style: disc; }
+.journal-prose ol { list-style: decimal; }
+.journal-prose li + li { margin-top: 0.4em; }
+.journal-prose li::marker { color: #A1703B; }
+.journal-prose mark { background: #FBF1DE; padding: 0 0.15em; border-radius: 0.2em; }
+.journal-prose code { background: #EFEBE1; padding: 0.1em 0.35em; border-radius: 0.3em; font-size: 0.9em; }
+.journal-prose .quote { border-left: 3px solid #A1703B; padding: 0.25em 0 0.25em 1.25em; color: rgba(18, 18, 18, 0.8); font-style: italic; }
+.journal-prose .quote cite, .journal-prose .pullquote figcaption { display: block; margin-top: 0.5em; font-size: 0.85rem; font-style: normal; color: rgba(18, 18, 18, 0.55); }
+.journal-prose .pullquote { margin: 2.25em 0; padding: 1.75em 0; border-top: 1px solid #D9D4C7; border-bottom: 1px solid #D9D4C7; text-align: center; }
+.journal-prose .pullquote blockquote p { font-family: var(--font-cormorant), serif; font-size: 1.9rem; line-height: 1.25; font-style: italic; color: #0B2E22; }
+.journal-prose .callout { border-radius: 1rem; padding: 1.1em 1.25em; background: #E8F3EC; border: 1px solid rgba(27, 67, 50, 0.15); }
+.journal-prose .callout--insight { background: #FBF1DE; border-color: rgba(161, 112, 59, 0.25); }
+.journal-prose .callout--key { background: #0B2E22; color: #F5F1E8; border-color: #0B2E22; }
+.journal-prose .callout__title { font-weight: 800; margin-bottom: 0.3em; }
+.journal-prose .figure img { width: 100%; height: auto; border-radius: 1rem; }
+.journal-prose .figure figcaption { margin-top: 0.6em; font-size: 0.85rem; color: rgba(18, 18, 18, 0.55); }
+@media (min-width: 1024px) {
+  .journal-prose .figure--wide { margin-left: -4rem; margin-right: -4rem; }
+}
+.journal-prose .figure--full img { border-radius: 0; }
+.journal-prose .table-wrap { overflow-x: auto; border: 1px solid #D9D4C7; border-radius: 0.75rem; }
+.journal-prose table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.journal-prose th, .journal-prose td { padding: 0.6em 0.9em; border-bottom: 1px solid #D9D4C7; text-align: left; }
+.journal-prose th { background: #F5F1E8; font-weight: 700; }
+.journal-prose .delimiter { border: 0; text-align: center; margin: 2.5em 0; }
+.journal-prose .delimiter::before { content: "• • •"; letter-spacing: 0.6em; color: #A1703B; }
+.journal-prose .embed__frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 1rem; overflow: hidden; background: #0B2E22; }
+.journal-prose .ratio-social .embed__frame { aspect-ratio: 4 / 5; max-width: 540px; margin: 0 auto; }
+.journal-prose .embed__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.journal-prose:lang(km) { line-height: 2; }
+
+/* Editor.js inside the dashboard: match the public reading styles. */
+.journal-editor .ce-block__content, .journal-editor .ce-toolbar__content { max-width: 720px; }
+.journal-editor .ce-paragraph { font-size: 1.0625rem; line-height: 1.8; }
+.journal-editor h2.ce-header { font-size: 1.6rem; font-weight: 800; color: #0B2E22; margin: 1em 0 0.2em; }
+.journal-editor h3.ce-header { font-size: 1.25rem; font-weight: 700; color: #0B2E22; margin: 0.8em 0 0.2em; }
+.journal-editor .cdx-quote__text { min-height: 60px; font-style: italic; }
+.journal-editor .ce-delimiter::before { color: #A1703B; }
