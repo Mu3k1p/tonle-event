@@ -23,7 +23,7 @@ that changed upstream need a look before merging; the Journal imports from
 
 ## 2. Copy the Journal's files
 
-`docs/journal/journal-files.txt` lists every file to copy (178 files), with their paths
+`docs/journal/journal-files.txt` lists every file to copy (179 files), with their paths
 unchanged. All are new files; none of them replaces a tonle-event file:
 
 - `app/journal/**`, `app/api/journal/**`, `components/journal/**`, `lib/journal/**`, and `lib/telegram/loginWidget.ts` (the Login Widget check, kept with the other Telegram code)

@@ -15,8 +15,8 @@ export default async function JournalLogin() {
   const keys = ["noBot", "devTitle", "devStep", "devName", "devContinue", "notStaff", "failed", "working"] as const;
   const labels = Object.fromEntries(keys.map((k) => [k, jt(lang, `login.${k}`)])) as Record<(typeof keys)[number], string>;
   return (
-    <section className="mx-auto flex w-full max-w-md flex-col gap-4 py-8">
-      <h1 className="text-3xl font-bold text-obsidian">{jt(lang, "login.title")}</h1>
+    <section className="flex w-full max-w-md flex-col gap-4 pb-8">
+      <h1 className="jn-title text-4xl text-obsidian">{jt(lang, "login.title")}</h1>
       <p className="text-obsidian/70">{jt(lang, "login.lead")}</p>
       <SignIn botUsername={cfg.botUsername} devLoginEnabled={cfg.devLoginEnabled} labels={labels} />
     </section>

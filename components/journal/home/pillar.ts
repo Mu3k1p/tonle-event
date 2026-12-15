@@ -1,16 +1,17 @@
-// Each pillar gets its own chip colour from the TONLE palette, like section colours in a newspaper.
-const CHIP: Record<string, string> = {
-  "portfolio-projects": "bg-bronze text-ivory",
-  "creative-process": "bg-british text-ivory",
-  "industry-insights": "bg-info text-ivory",
-  "brand-culture": "bg-obsidian text-ivory",
-  "services-solutions": "bg-[#8C4B2F] text-ivory"
-};
+import { jt, type JournalLang } from "@/lib/journal/i18n";
 
-export function chipClass(slug?: string | null): string {
-  return CHIP[slug ?? ""] ?? "bg-forest text-ivory";
+/**
+ * Headline style per language. Siemreap has one weight and tall marks, so Khmer
+ * stays regular with open leading; Manrope is set tight and semibold.
+ */
+export function titleFont(language: "km" | "en"): string {
+  return language === "km" ? "font-khmer font-normal !leading-[1.55]" : "font-latin font-semibold tracking-[-0.025em]";
 }
 
-export function titleFont(language: "km" | "en"): string {
-  return language === "km" ? "font-khmer" : "font-latin";
+/** A pillar's name in the reader's language, falling back to the stored name. */
+export function pillarName(lang: JournalLang, category: { name: string; slug: string } | null): string {
+  if (!category) return "";
+  const key = `pillars.${category.slug}`;
+  const label = jt(lang, key);
+  return label === key ? category.name : label;
 }

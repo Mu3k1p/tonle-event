@@ -21,8 +21,15 @@ export function timeAgo(iso: string, lang: JournalLang, now = new Date()): strin
 }
 
 export function formatDate(iso: string, lang: JournalLang): string {
-  return new Intl.DateTimeFormat(lang === "km" ? "km-KH" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Phnom_Penh" })
-    .format(new Date(iso));
+  return localDigits(new Intl.DateTimeFormat(lang === "km" ? "km-KH" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Phnom_Penh" })
+    .format(new Date(iso)), lang);
+}
+
+/** Today's date for the masthead, with the weekday, in Phnom Penh time. */
+export function formatLongDate(date: Date, lang: JournalLang): string {
+  return localDigits(new Intl.DateTimeFormat(lang === "km" ? "km-KH" : "en-GB", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Phnom_Penh"
+  }).format(date), lang);
 }
 
 export function compactNumber(n: number, lang: JournalLang): string {

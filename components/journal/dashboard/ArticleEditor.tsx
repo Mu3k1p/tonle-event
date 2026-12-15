@@ -297,7 +297,7 @@ export function ArticleEditor({ role, initial, canEdit, actions: initialActions,
           {isEditor && (
             <Side title={t({ km: "ទំព័រដើម", en: "Homepage" })}>
               <Toggle checked={a.isFeatured} onChange={(v) => set("isFeatured", v)} label={t({ km: "អត្ថបទពិសេស (មួយគត់)", en: "Featured story (only one)" })} />
-              <Toggle checked={a.isSelected} onChange={(v) => set("isSelected", v)} label={t({ km: "បង្ហាញក្នុងស្លាយ", en: "Show in the hero slides" })} />
+              <Toggle checked={a.isSelected} onChange={(v) => set("isSelected", v)} label={t({ km: "បង្ហាញនៅផ្នែកខាងលើនៃទំព័រដើម", en: "Show near the top of the front page" })} />
               {a.isSelected && (
                 <Field label={t({ km: "លំដាប់", en: "Order" })}>
                   <Input type="number" min={0} max={999} value={a.selectedOrder} onChange={(e) => set("selectedOrder", Number(e.target.value) || 0)} />

@@ -68,7 +68,7 @@ export function SignIn({ botUsername, devLoginEnabled, labels }: Props) {
       {botUsername ? <div ref={widgetBox} className="min-h-[48px]" /> : <p className="text-sm text-obsidian/70">{labels.noBot}</p>}
 
       {devLoginEnabled && (
-        <div className="rounded-xl border border-dashed border-bronze/50 p-4">
+        <div className="border-t border-obsidian pt-4">
           <p className="text-sm font-semibold text-obsidian">{labels.devTitle}</p>
           <p className="mt-1 text-sm text-obsidian/70">{labels.devStep}</p>
           <form className="mt-3 grid gap-2" onSubmit={(e) => {

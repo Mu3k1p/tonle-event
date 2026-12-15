@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 
-export function PageHead({ eyebrow, title, lead, children }: { eyebrow?: string; title: string; lead?: string; children?: ReactNode }) {
+/** Page title set straight on the sheet, closed by a rule. */
+export function PageHead({ title, lead, note, children }: { title: string; lead?: string; note?: string; children?: ReactNode }) {
   return (
-    <header className="relative isolate overflow-hidden rounded-[1.5rem] bg-forest px-6 py-10 text-ivory shadow-e2 sm:px-10 sm:py-12">
-      <div aria-hidden className="absolute inset-0 -z-10 opacity-[0.07] [background-image:repeating-linear-gradient(115deg,#F5F1E8_0_1px,transparent_1px_28px)]" />
-      <div aria-hidden className="absolute -right-16 -top-16 -z-10 h-56 w-56 rounded-full bg-bronze/30 blur-3xl" />
-      {eyebrow && <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-bronze">{eyebrow}</p>}
-      <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">{title}</h1>
-      {lead && <p className="mt-2 max-w-2xl text-sm text-ivory/70 sm:text-base">{lead}</p>}
+    <header className={children ? "" : "border-b border-obsidian pb-7"}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="jn-title text-balance text-4xl text-obsidian sm:text-6xl">{title}</h1>
+        {note && <p className="shrink-0 text-[13px] text-obsidian/75">{note}</p>}
+      </div>
+      {lead && <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed text-obsidian/85">{lead}</p>}
       {children}
     </header>
   );

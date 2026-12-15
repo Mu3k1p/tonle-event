@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PillarChips } from "@/components/journal/home/PillarChips";
+import { LeadStory } from "@/components/journal/home/LeadStory";
 import { PageHead } from "@/components/journal/list/PageHead";
 import { Pager } from "@/components/journal/list/Pager";
 import { StoryGrid } from "@/components/journal/list/StoryGrid";
@@ -28,18 +28,15 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const total = Math.max(1, Math.ceil(count / PER_PAGE));
   const page = Math.min(total, Math.max(1, Number((await searchParams).page) || 1));
   const cards = await getLatest({ category: slug, limit: PER_PAGE, offset: (page - 1) * PER_PAGE });
-  const chips = categories.map((c) => ({ slug: c.slug, label: jt(lang, `pillars.${c.slug}`) }));
+  // Page one opens with its newest story at full size.
+  const [first, rest] = page === 1 ? [cards[0], cards.slice(1)] : [undefined, cards];
   return (
-    <div className="flex flex-col gap-8">
-      <PageHead eyebrow={localDigits(jt(lang, "list.stories", { n: count }), lang)} title={jt(lang, `pillars.${cat.slug}`)} lead={cat.description} />
-      <CategoryChips items={chips} active={slug} />
-      {cards.length ? <StoryGrid cards={cards} lang={lang} /> : <p className="text-obsidian/60">{jt(lang, "list.empty")}</p>}
+    <div className="flex flex-col gap-10 lg:gap-14">
+      <PageHead note={localDigits(jt(lang, "list.stories", { n: count }), lang)} title={jt(lang, `pillars.${cat.slug}`)} lead={cat.description} />
+      {!cards.length && <p className="text-obsidian/75">{jt(lang, "list.empty")}</p>}
+      {first && <LeadStory card={first} lang={lang} />}
+      {rest.length > 0 && <StoryGrid cards={rest} lang={lang} />}
       <Pager lang={lang} page={page} total={total} href={(n) => (n === 1 ? `/journal/category/${slug}` : `/journal/category/${slug}?page=${n}`)} />
     </div>
   );
-}
-
-function CategoryChips({ items, active }: { items: { slug: string; label: string }[]; active: string }) {
-  // Same chips as the homepage, linking to pillar pages instead of filtering in place.
-  return <PillarChips items={items} active={active} hrefFor={(s) => `/journal/category/${s}`} />;
 }

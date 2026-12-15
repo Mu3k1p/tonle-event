@@ -59,7 +59,11 @@
       "Digital Development",
       "Cinematography",
       "Digital Presence"
-    ]
+    ],
+    "menu": "Menu",
+    "close": "Close",
+    "also": "More headlines",
+    "readStory": "Read the story"
   },
   "footer": {
     "description": "Work, process and perspectives from TONLE.",
